@@ -314,8 +314,8 @@
     const btnReshuffleDefects = document.getElementById("btnReshuffleDefects");
     const selectedDefectChips = document.getElementById("selectedDefectChips");
 
-    // Multi-Defect State: Default 3 common RBSK school defects (Refractive Problems, Dental Conditions, Skin Conditions)
-    let selectedDefectKeys = ["refractiveProblems", "dental", "skin"];
+    // Multi-Defect State: Default 2 common RBSK defects (Dental Conditions, Skin Conditions)
+    let selectedDefectKeys = ["dental", "skin"];
     let randomDefectAssignments = new Map(); // rowIndex -> defectKey
 
     function renderMultiDefectList(filterText = "") {

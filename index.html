@@ -107,59 +107,6 @@
                 <span class="toggle-icon">✓</span>
                 <span class="toggle-label">🩸 Fill Hb</span>
             </button>
-
-            <!-- Quick Defect Mode Selector -->
-            <div class="quick-defect-box">
-                <label style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase;">Defect:</label>
-                <select class="select-input-sm" id="optDefectMode">
-                    <option value="auto_hb" selected>Auto by Hb (Normal = Healthy, &lt;11.5 = Anaemia)</option>
-                    <option value="healthy">All Healthy</option>
-                    <option value="specific">Pick Specific Defects (रैंडम वितरण)...</option>
-                </select>
-
-                <!-- Multi Specific Defect Controls -->
-                <div class="specific-defect-controls" id="specificDefectControls" style="display: none;">
-                    <!-- Multi-Select Trigger Button -->
-                    <div class="multi-select-container">
-                        <button type="button" class="select-input-sm multi-select-trigger" id="btnMultiDefectToggle" title="Click to select multiple defects">
-                            <span>🎯</span>
-                            <span id="multiDefectBtnText">Select Defects (3)</span>
-                            <span style="font-size: 10px; color: #94a3b8;">▼</span>
-                        </button>
-
-                        <!-- Dropdown Popup -->
-                        <div class="multi-select-dropdown" id="multiDefectDropdown" style="display: none;">
-                            <div class="multi-select-header">
-                                <input type="text" id="multiDefectSearch" class="multi-select-search" placeholder="🔍 Search defect (e.g. dental, vision)...">
-                                <div class="multi-select-actions">
-                                    <span id="multiDefectSelectedCount" class="selected-badge">3 selected</span>
-                                    <button type="button" id="btnClearDefects" class="link-btn">Clear All</button>
-                                    <button type="button" id="btnCloseDefectDropdown" class="done-btn">Done ✓</button>
-                                </div>
-                            </div>
-                            <div class="multi-select-body" id="multiDefectList">
-                                <!-- Populated dynamically from RBSK_SCREENING_DEFECT_CATEGORIES -->
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Student Count Box -->
-                    <div class="defect-count-box">
-                        <label for="optDefectCount" style="font-size: 11px; font-weight: 700; color: #c2410c; white-space: nowrap;">
-                            <span>छात्र संख्या (Count):</span>
-                        </label>
-                        <input type="number" id="optDefectCount" min="1" value="10" class="select-input-sm" style="width: 65px; padding: 2px 6px; text-align: center; font-weight: 800; color: #ea580c; border: 1.5px solid #f97316; border-radius: 4px; background: #ffffff;" title="Enter number of students to apply defects to (e.g. 10 or 50)">
-                        <span id="defectMaxStudentsHint" style="font-size: 11px; color: #78716c; font-weight: 600; white-space: nowrap;">/ 0</span>
-                        <button type="button" id="btnReshuffleDefects" class="btn-shuffle" title="Re-randomize defects among students">
-                            <span>🎲</span>
-                            <span>Shuffle</span>
-                        </button>
-                    </div>
-
-                    <!-- Selected Defect Chips Display -->
-                    <div id="selectedDefectChips" class="selected-defect-chips"></div>
-                </div>
-            </div>
         </div>
 
         <!-- AWC Action Bar (Visible in AWC Mode) -->
@@ -188,6 +135,61 @@
                 <span class="toggle-icon">✕</span>
                 <span class="toggle-label">🩸 Fill Hb (Optional)</span>
             </button>
+        </div>
+
+        <!-- Quick Defect Mode Selector (Shared for School & AWC Modes) -->
+        <div class="buttons-bar" style="margin-top: 8px;">
+            <div class="quick-defect-box">
+                <label style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase;">Defect:</label>
+                <select class="select-input-sm" id="optDefectMode">
+                    <option value="auto_hb" selected>Auto by Hb (Normal = Healthy, &lt;11.5 = Anaemia)</option>
+                    <option value="healthy">All Healthy</option>
+                    <option value="specific">Pick Specific Defects (रैंडम वितरण)...</option>
+                </select>
+
+                <!-- Multi Specific Defect Controls -->
+                <div class="specific-defect-controls" id="specificDefectControls" style="display: none;">
+                    <!-- Multi-Select Trigger Button -->
+                    <div class="multi-select-container">
+                        <button type="button" class="select-input-sm multi-select-trigger" id="btnMultiDefectToggle" title="Click to select multiple defects">
+                            <span>🎯</span>
+                            <span id="multiDefectBtnText">Select Defects (2)</span>
+                            <span style="font-size: 10px; color: #94a3b8;">▼</span>
+                        </button>
+
+                        <!-- Dropdown Popup -->
+                        <div class="multi-select-dropdown" id="multiDefectDropdown" style="display: none;">
+                            <div class="multi-select-header">
+                                <input type="text" id="multiDefectSearch" class="multi-select-search" placeholder="🔍 Search defect (e.g. dental, vision)...">
+                                <div class="multi-select-actions">
+                                    <span id="multiDefectSelectedCount" class="selected-badge">2 selected</span>
+                                    <button type="button" id="btnClearDefects" class="link-btn">Clear All</button>
+                                    <button type="button" id="btnCloseDefectDropdown" class="done-btn">Done ✓</button>
+                                </div>
+                            </div>
+                            <div class="multi-select-body" id="multiDefectList">
+                                <!-- Populated dynamically from RBSK_SCREENING_DEFECT_CATEGORIES -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Student Count Box -->
+                    <div class="defect-count-box">
+                        <label for="optDefectCount" style="font-size: 11px; font-weight: 700; color: #c2410c; white-space: nowrap;">
+                            <span>छात्र संख्या (Count):</span>
+                        </label>
+                        <input type="number" id="optDefectCount" min="1" value="10" class="select-input-sm" style="width: 65px; padding: 2px 6px; text-align: center; font-weight: 800; color: #ea580c; border: 1.5px solid #f97316; border-radius: 4px; background: #ffffff;" title="Enter number of students to apply defects to (e.g. 10 or 50)">
+                        <span id="defectMaxStudentsHint" style="font-size: 11px; color: #78716c; font-weight: 600; white-space: nowrap;">/ 0</span>
+                        <button type="button" id="btnReshuffleDefects" class="btn-shuffle" title="Re-randomize defects among students">
+                            <span>🎲</span>
+                            <span>Shuffle</span>
+                        </button>
+                    </div>
+
+                    <!-- Selected Defect Chips Display -->
+                    <div id="selectedDefectChips" class="selected-defect-chips"></div>
+                </div>
+            </div>
         </div>
 
         <!-- Minimal Sub-options Row -->
