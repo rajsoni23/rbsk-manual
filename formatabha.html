@@ -559,6 +559,144 @@
       background: #f0fdf4 !important;
     }
 
+    /* STATE MODE SWITCHER */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+
+    .mode-bar-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mode-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: inherit;
+    }
+
+    .mode-btn:hover {
+      color: var(--navy);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .mode-btn.active[data-mode="mp"] {
+      color: #7c3aed;
+    }
+
+    .mode-btn.active[data-mode="haryana"] {
+      color: #0369a1;
+    }
+
+    .mode-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .mapping-summary {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #334155;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .map-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .map-pill.mode-mp {
+      background: #f5f3ff;
+      border-color: #ddd6fe;
+      color: #6d28d9;
+      font-weight: 800;
+    }
+
+    .map-pill.mode-haryana {
+      background: #e0f2fe;
+      border-color: #bae6fd;
+      color: #0369a1;
+      font-weight: 800;
+    }
+
+    .stat-badge.mode-mp {
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+    }
+
+    .stat-badge.mode-haryana {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .stat-badge.warn {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+    }
+
     /* TOAST */
     .toast {
       position: fixed;
@@ -613,10 +751,10 @@
         <div class="header-badges">
           <a href="index.html" class="badge-pill" style="text-decoration:none; background:#0284c7; color:#fff; font-weight:700; border-color:#38bdf8;">📊 RBSK Screening Auto-Filler ↗</a>
           <a href="/merge.html" class="badge-pill" style="text-decoration:none; background:#059669; color:#fff; font-weight:700; border-color:#34d399;" onclick="if(window.location.protocol==='file:'){ this.href='merge.html'; }">🔀 RBSK Data Merger (/merge.html) ↗</a>
+          <div class="badge-pill">🗺️ Haryana &amp; MP Formats</div>
           <div class="badge-pill">🔒 100% Client-Side Safe</div>
           <div class="badge-pill">⚡ Instant Live Edit & Delete</div>
           <div class="badge-pill">📱 Strictly 10-Digit Mobile Fix</div>
-          <div class="badge-pill">📊 Auto DD-MM-YYYY Fix</div>
         </div>
       </div>
     </div>
@@ -633,10 +771,24 @@
         </div>
       </div>
 
+      <div class="mode-bar">
+        <div class="mode-bar-left">
+          <span class="mode-label">Format Mode:</span>
+          <div class="mode-switcher" id="modeSwitcher" role="group" aria-label="State Format Mode">
+            <button type="button" class="mode-btn active" data-mode="auto">✨ Auto-Detect</button>
+            <button type="button" class="mode-btn" data-mode="haryana">🏫 Haryana</button>
+            <button type="button" class="mode-btn" data-mode="mp">📍 MP (Madhya Pradesh)</button>
+          </div>
+        </div>
+        <span class="mode-hint" id="modeHintText">
+          Haryana व MP दोनों Excel formats को अपने आप पहचानता है (Row 1 या Row 2 headers सहित)
+        </span>
+      </div>
+
       <label class="drop-zone" id="dropZone" for="fileInput">
         <div class="upload-icon-circle">📂</div>
         <strong>Choose an Excel file or drag & drop here</strong>
-        <p>Supports <b>.xlsx</b> and <b>.xls</b> formats. Columns are auto-detected and mapped to ABHA format.</p>
+        <p>Supports <b>.xlsx</b> and <b>.xls</b> formats. Haryana &amp; MP columns are auto-detected and mapped to Standard ABHA format.</p>
         <span class="btn-select">📁 Browse Computer</span>
       </label>
       <input id="fileInput" class="file-input" type="file" accept=".xlsx,.xls">
@@ -646,6 +798,7 @@
         <button class="btn-danger" id="removeFileBtn" type="button" style="padding:3px 8px;">✕ Remove</button>
       </div>
 
+      <div id="mappingSummary" class="mapping-summary"></div>
       <div id="statusAlert" class="status-alert"></div>
     </section>
 
@@ -678,6 +831,8 @@
           <div class="stat-badge" id="recordCountBadge">
             👥 0 Students
           </div>
+          <div class="stat-badge" id="activeModePill" style="display:none;"></div>
+          <div class="stat-badge warn" id="missingAadhaarBadge" style="display:none;"></div>
           <div class="edit-hint">
             ✏️ Click any cell to edit | 🗑️ Delete button is always visible on right
           </div>
@@ -742,22 +897,35 @@
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="xlsx.full.min.js"></script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
+    }
+  </script>
 
   <script>
     // Pure user data (no dummy/sample data)
     let students = [];
     let originalFileName = 'shree_rbsk_student_data';
+    let selectedMode = 'auto'; // 'auto' | 'haryana' | 'mp'
+    let resolvedMode = 'haryana'; // 'haryana' | 'mp'
+    let loadedSheets = null; // [{ name, rows }] cached for instant mode switching
 
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
     const fileInfo = document.getElementById('fileInfo');
     const fileNameText = document.getElementById('fileNameText');
     const removeFileBtn = document.getElementById('removeFileBtn');
+    const mappingSummary = document.getElementById('mappingSummary');
     const statusAlert = document.getElementById('statusAlert');
     const editorSection = document.getElementById('editorSection');
     const tableBody = document.getElementById('tableBody');
     const recordCountBadge = document.getElementById('recordCountBadge');
+    const activeModePill = document.getElementById('activeModePill');
+    const missingAadhaarBadge = document.getElementById('missingAadhaarBadge');
+    const modeSwitcher = document.getElementById('modeSwitcher');
+    const modeHintText = document.getElementById('modeHintText');
     const searchInput = document.getElementById('searchInput');
     const addRowBtn = document.getElementById('addRowBtn');
     const downloadTopBtn = document.getElementById('downloadTopBtn');
@@ -765,6 +933,43 @@
     const toast = document.getElementById('toast');
     const toastMsg = document.getElementById('toastMsg');
     const toastIcon = document.getElementById('toastIcon');
+
+    const MODE_HINTS = {
+      auto: 'Haryana व MP दोनों Excel formats को अपने आप पहचानता है (Row 1 या Row 2 headers सहित)',
+      haryana: 'Haryana Mode: FullName as on Aadhar Card, Date of Birth, Mother/Father Full Name, Aadhaar, Mobile',
+      mp: 'MP Mode: S.NO., STUDENT NAME, GENDER, FATHER NAME, MOTHER NAME, AADHAR ACORDONG NAME, AADHAR NO., MOBILE NO'
+    };
+
+    if (modeSwitcher) {
+      modeSwitcher.addEventListener('click', e => {
+        const btn = e.target.closest('.mode-btn');
+        if (!btn) return;
+        const mode = btn.getAttribute('data-mode');
+        if (!mode || mode === selectedMode) return;
+
+        selectedMode = mode;
+        modeSwitcher.querySelectorAll('.mode-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-mode') === selectedMode);
+        });
+        if (modeHintText) {
+          modeHintText.textContent = MODE_HINTS[selectedMode] || MODE_HINTS.auto;
+        }
+
+        if (loadedSheets && loadedSheets.length > 0) {
+          try {
+            applyLoadedSheets();
+          } catch (err) {
+            showStatus(err.message || 'Mode switch karne me error aaya.', 'err');
+          }
+        } else {
+          showToast(
+            selectedMode === 'mp' ? 'MP Format Mode Selected' :
+            selectedMode === 'haryana' ? 'Haryana Format Mode Selected' : 'Auto-Detect Mode Active',
+            '🗺️'
+          );
+        }
+      });
+    }
 
     let toastTimeout;
     function showToast(message, icon = '✅') {
@@ -793,18 +998,148 @@
       return String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
-    function findColumn(headers, aliases) {
-      const normHeaders = headers.map(h => normalize(h));
-      for (const a of aliases) {
-        const idx = normHeaders.indexOf(normalize(a));
-        if (idx >= 0) return idx;
+    function cleanText(val) {
+      if (val === null || val === undefined) return '';
+      return String(val).replace(/\s+/g, ' ').trim();
+    }
+
+    function isPlaceholder(val, treatSameAsPlaceholder = false) {
+      const s = cleanText(val).toLowerCase();
+      if (!s) return true;
+      if (['-', '--', '---', 'na', 'n/a', 'nil', 'null', 'none', 'not available'].includes(s)) {
+        return true;
       }
+      if (treatSameAsPlaceholder && /^same(\s+as.*)?$/i.test(s)) {
+        return true;
+      }
+      return false;
+    }
+
+    function isHeaderExcluded(rawHeader, excludeWords) {
+      if (!excludeWords || excludeWords.length === 0) return false;
+      const lower = String(rawHeader ?? '').toLowerCase();
+      const paddedWords = ' ' + lower.replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+      const norm = normalize(rawHeader);
+      return excludeWords.some(w => {
+        const nw = normalize(w);
+        if (!nw) return false;
+        if (nw.length <= 3) {
+          return paddedWords.includes(' ' + nw + ' ');
+        }
+        return paddedWords.includes(' ' + nw + ' ') || norm.includes(nw);
+      });
+    }
+
+    function findColumn(headers, aliases, options = {}) {
+      const excludeWords = options.exclude || [];
+      const excludeIndices = new Set(options.excludeIndices || []);
+      const normHeaders = headers.map(h => normalize(h));
+
       for (const a of aliases) {
         const needle = normalize(a);
-        const idx = normHeaders.findIndex(h => h.includes(needle));
+        if (!needle) continue;
+        const idx = normHeaders.findIndex((h, i) =>
+          h === needle && !excludeIndices.has(i) && !isHeaderExcluded(headers[i], excludeWords)
+        );
+        if (idx >= 0) return idx;
+      }
+
+      for (const a of aliases) {
+        const needle = normalize(a);
+        if (!needle) continue;
+        const idx = normHeaders.findIndex((h, i) =>
+          h && !excludeIndices.has(i) && !isHeaderExcluded(headers[i], excludeWords) && h.includes(needle)
+        );
         if (idx >= 0) return idx;
       }
       return -1;
+    }
+
+    function scoreHeaderRow(row) {
+      if (!Array.isArray(row)) return 0;
+      const cells = row.map(v => String(v ?? '').trim());
+      const nonEmpty = cells.filter(Boolean);
+      if (nonEmpty.length < 2) return 0;
+
+      // Skip rows that look like data rows (10+ digit Aadhaar/Mobile numbers)
+      const hasLongNumber = nonEmpty.some(c => /^\d{10,16}$/.test(c.replace(/\s+/g, '')));
+      if (hasLongNumber && nonEmpty.length <= 8) return 0;
+
+      const checks = [
+        ['S.NO.', 'S.NO', 'SNO', 'SR.NO.', 'SR NO', 'SL NO', 'SN', 'SERIAL NO'],
+        ['FullName as on Aadhar Card', 'FullName as on Aadhaar Card', 'Student Name', "Student's Name", 'Students Name', 'StudentName', 'Name of Student', 'विद्यार्थी का नाम'],
+        ['AADHAR ACORDONG NAME', 'AADHAR ACCORDING NAME', 'AADHAAR ACORDONG NAME', 'AADHAAR ACCORDING NAME', 'ADHAR ACORDONG NAME', 'ADHAR ACCORDING NAME', 'AADHAR CARD ACORDONG NAME', 'AADHAR CARD ACCORDING NAME', 'Name as per Aadhar', 'Name as on Aadhar', 'Aadhar Name'],
+        ["Father's Full Name aso on Aadhar Card", "Father's Full Name as on Aadhar Card", "Father's Name", 'Father Name', 'FATHER NAME', 'पिता का नाम'],
+        ["Mother's Full Name as on Aadhaar", "Mother's Name", 'Mother Name', 'MOTHER NAME', 'माता का नाम'],
+        ['Aadhaar Number (If any)', 'Aadhaar Number', 'Aadhar Number', 'AADHAR NO.', 'AADHAR NO', 'AADHAAR NO', 'ADHAR NO', 'आधार नंबर'],
+        ["Father's Mobile No", 'Mobile Number', 'Mobile No', 'MOBILE NO.', 'Mobile', 'Contact No', 'Phone', 'मोबाइल नंबर'],
+        ['Date of Birth', 'Birth Date', 'DOB', 'जन्म तिथि'],
+        ['GENDER', 'SEX', 'लिंग'],
+        ['ABHA Number', 'ABHA ID', 'ABHA NO']
+      ];
+
+      let matchedCategories = 0;
+      for (const aliases of checks) {
+        if (findColumn(cells, aliases) >= 0) {
+          matchedCategories++;
+        }
+      }
+      return matchedCategories;
+    }
+
+    function detectHeaderRowIndex(rows) {
+      const limit = Math.min(rows.length, 20);
+      let bestIdx = -1;
+      let bestScore = 0;
+
+      for (let i = 0; i < limit; i++) {
+        const s = scoreHeaderRow(rows[i]);
+        if (s > bestScore) {
+          bestScore = s;
+          bestIdx = i;
+        }
+      }
+
+      if (bestScore >= 2) return bestIdx;
+
+      // Fallback to first row with at least 2 non-empty cells, or 0
+      const firstMeaningful = rows.findIndex(r => r.filter(v => String(v ?? '').trim() !== '').length >= 2);
+      return firstMeaningful >= 0 ? firstMeaningful : 0;
+    }
+
+    function detectStateMode(headers) {
+      const hasMpAadhaarName = findColumn(headers, [
+        'AADHAR ACORDONG NAME', 'AADHAR ACCORDING NAME', 'AADHAAR ACORDONG NAME',
+        'AADHAAR ACCORDING NAME', 'AADHAR ACORDING NAME', 'AADHAAR ACORDING NAME',
+        'ADHAR ACORDONG NAME', 'ADHAR ACCORDING NAME',
+        'AADHAR CARD ACORDONG NAME', 'AADHAR CARD ACCORDING NAME',
+        'NAME ACCORDING TO AADHAR', 'NAME ACCORDING TO AADHAAR', 'NAME ACCORDING AADHAR',
+        'NAME AS PER AADHAR', 'NAME AS PER AADHAAR',
+        'AADHAR CARD NAME', 'AADHAR NAME'
+      ], { exclude: ['no', 'number', 'num', 'uid', 'mobile', 'phone', 'father', 'mother'] }) >= 0;
+
+      const hasHaryanaFullName = findColumn(headers, [
+        'FullName as on Aadhar Card', 'FullName as on Aadhaar Card',
+        "Father's Full Name aso on Aadhar Card", "Mother's Full Name as on Aadhaar"
+      ]) >= 0;
+
+      const hasDob = findColumn(headers, [
+        'Date of Birth', 'Birth Date', 'DOB', 'DateOfBirth', 'BirthDate', 'जन्म तिथि'
+      ], { exclude: ['name', 'father', 'mother', 'mobile', 'aadhar', 'aadhaar'] }) >= 0;
+
+      const hasGender = findColumn(headers, ['GENDER', 'SEX', 'लिंग']) >= 0;
+      const hasStudentName = findColumn(headers, ['STUDENT NAME', "Student's Name", 'Students Name', 'StudentName', 'Name of Student'], {
+        exclude: ['father', 'mother', 'aadhar', 'aadhaar', 'adhar', 'mobile', 'no', 'number']
+      }) >= 0;
+      const hasAadhaarNo = findColumn(headers, [
+        'AADHAR NO.', 'AADHAR NO', 'AADHAAR NO.', 'AADHAAR NO', 'ADHAR NO.', 'ADHAR NO',
+        'Aadhaar Number (If any)', 'Aadhaar Number', 'Aadhar Number', 'Aadhaar', 'Aadhar'
+      ], { exclude: ['name', 'acordong', 'according', 'acording', 'mobile', 'phone', 'father', 'mother'] }) >= 0;
+
+      if (hasMpAadhaarName) return 'mp';
+      if (hasHaryanaFullName) return 'haryana';
+      if ((hasGender || hasStudentName) && hasAadhaarNo && !hasDob) return 'mp';
+      return 'haryana';
     }
 
     function parseDate(value) {
@@ -839,12 +1174,29 @@
 
     function getVal(row, idx) {
       if (idx < 0 || idx === undefined || row[idx] === null || row[idx] === undefined) return '';
-      return String(row[idx]).trim();
+      return cleanText(row[idx]);
+    }
+
+    function cleanAadhaar(value) {
+      if (value === null || value === undefined || value === '') return '';
+      let s = cleanText(value);
+      s = s.replace(/\.0+$/, '');
+      if (isPlaceholder(s)) return '';
+      if (/^[\d\s.-]+$/.test(s)) {
+        const digits = s.replace(/\D/g, '');
+        if (digits.length >= 4) return digits;
+      }
+      return s;
     }
 
     function cleanMobile(value) {
       if (value === null || value === undefined || value === '') return '';
       let s = String(value).trim();
+      // If multiple numbers separated by /, comma, pipe, or semicolon, pick first chunk
+      if (/[\/,;|]/.test(s)) {
+        const firstPart = s.split(/[\/,;|]/).map(p => p.trim()).find(p => /\d{6,}/.test(p));
+        if (firstPart) s = firstPart;
+      }
       // Remove Excel numeric/float suffixes like .0
       s = s.replace(/\.0+$/, '');
       // Strip any non-digit characters (spaces, dashes, parens, plus, etc.)
@@ -866,6 +1218,211 @@
       return digits;
     }
 
+    function applyLoadedSheets() {
+      if (!loadedSheets || loadedSheets.length === 0) return;
+
+      // Choose the best sheet (with >= 2 header category matches) or fall back to first sheet
+      let chosenSheet = loadedSheets[0];
+      let headerRowIdx = detectHeaderRowIndex(chosenSheet.rows);
+      let bestSheetScore = scoreHeaderRow(chosenSheet.rows[headerRowIdx]);
+
+      if (bestSheetScore < 2 && loadedSheets.length > 1) {
+        for (let sIdx = 1; sIdx < loadedSheets.length; sIdx++) {
+          const cand = loadedSheets[sIdx];
+          if (!cand.rows || cand.rows.length < 2) continue;
+          const hIdx = detectHeaderRowIndex(cand.rows);
+          const sc = scoreHeaderRow(cand.rows[hIdx]);
+          if (sc > bestSheetScore) {
+            bestSheetScore = sc;
+            chosenSheet = cand;
+            headerRowIdx = hIdx;
+          }
+        }
+      }
+
+      const rows = chosenSheet.rows;
+      if (!rows || rows.length <= headerRowIdx + 1) {
+        throw new Error('Is Excel sheet me student data nahi mila.');
+      }
+
+      const headers = rows[headerRowIdx].map(v => cleanText(v));
+      const detectedState = detectStateMode(headers);
+      resolvedMode = selectedMode === 'auto' ? detectedState : selectedMode;
+
+      const rawDataRows = rows.slice(headerRowIdx + 1);
+
+      let colName = -1;
+      let colAadhaarName = -1;
+      let colSchoolName = -1;
+
+      if (resolvedMode === 'mp') {
+        colAadhaarName = findColumn(headers, [
+          'AADHAR ACORDONG NAME', 'AADHAAR ACORDONG NAME', 'AADHAR ACCORDING NAME',
+          'AADHAAR ACCORDING NAME', 'AADHAR ACORDING NAME', 'AADHAAR ACORDING NAME',
+          'ADHAR ACORDONG NAME', 'ADHAR ACCORDING NAME',
+          'AADHAR CARD ACORDONG NAME', 'AADHAR CARD ACCORDING NAME',
+          'NAME ACCORDING TO AADHAR', 'NAME ACCORDING TO AADHAAR', 'NAME ACCORDING AADHAR',
+          'NAME AS PER AADHAR', 'NAME AS PER AADHAAR',
+          'NAME AS ON AADHAR', 'NAME AS ON AADHAAR',
+          'FullName as on Aadhar Card', 'FullName as on Aadhaar Card',
+          'AADHAR CARD NAME', 'AADHAR NAME', 'AADHAAR NAME', 'ADHAR NAME',
+          'आधार के अनुसार नाम'
+        ], { exclude: ['no', 'number', 'num', 'uid', 'mobile', 'phone', 'contact', 'father', 'mother', 'dob', 'birth', 'gender', 'sex', 'abha'] });
+
+        colSchoolName = findColumn(headers, [
+          'STUDENT NAME', "Student's Name", 'Students Name', 'StudentName', 'Name of Student', 'CHILD NAME', 'Name', 'विद्यार्थी का नाम'
+        ], {
+          excludeIndices: colAadhaarName >= 0 ? [colAadhaarName] : [],
+          exclude: ['aadhar', 'aadhaar', 'adhar', 'acordong', 'according', 'acording', 'father', 'mother', 'no', 'number', 'num', 'uid', 'mobile', 'phone', 'contact', 'gender', 'sex', 'dob', 'birth', 'abha']
+        });
+      } else {
+        colName = findColumn(headers, [
+          'FullName as on Aadhar Card', 'FullName as on Aadhaar Card',
+          'AADHAR ACORDONG NAME', 'AADHAR ACCORDING NAME',
+          'Student Name', "Student's Name", 'Students Name', 'StudentName', 'Name of Student', 'Name', 'विद्यार्थी का नाम'
+        ], { exclude: ['father', 'mother', 'no', 'number', 'num', 'uid', 'mobile', 'phone', 'contact', 'gender', 'sex', 'dob', 'birth', 'abha'] });
+      }
+
+      const colDob = findColumn(headers, [
+        'Date of Birth', 'Birth Date', 'DOB', 'DateOfBirth', 'BirthDate', 'जन्म तिथि'
+      ], { exclude: ['name', 'father', 'mother', 'mobile', 'phone', 'aadhar', 'aadhaar', 'adhar', 'abha'] });
+
+      const colMother = findColumn(headers, [
+        "Mother's Full Name as on Aadhaar", "Mother's Full Name as on Aadhaar Card",
+        "Mother's Full Name as on Aadhar", "Mother's Full Name as on Aadhar Card",
+        "MOTHER NAME", "MOTHER'S NAME", "Mother's Name", "Mother Name", "Mothers Name", "माता का नाम"
+      ], { exclude: ['father', 'mobile', 'phone', 'contact', 'mob', 'no', 'number', 'num', 'uid', 'abha', 'dob', 'birth'] });
+
+      const colFather = findColumn(headers, [
+        "Father's Full Name aso on Aadhar Card", "Father's Full Name as on Aadhar Card",
+        "Father's Full Name as on Aadhaar Card",
+        "FATHER NAME", "FATHER'S NAME", "Father's Name", "Father Name", "Fathers Name", "पिता का नाम"
+      ], { exclude: ['mother', 'mobile', 'phone', 'contact', 'mob', 'no', 'number', 'num', 'uid', 'abha', 'dob', 'birth'] });
+
+      const colAadhaar = findColumn(headers, [
+        'AADHAR NO.', 'AADHAR NO', 'AADHAAR NO.', 'AADHAAR NO', 'ADHAR NO.', 'ADHAR NO',
+        'Aadhaar Number (If any)', 'Aadhaar Number', 'Aadhar Number', 'Adhar Number',
+        'Aadhaar', 'Aadhar', 'Adhar', 'UID', 'आधार नंबर'
+      ], { exclude: ['name', 'acordong', 'according', 'acording', 'mobile', 'phone', 'contact', 'abha', 'father', 'mother', 'gender', 'sex', 'dob', 'birth'] });
+
+      const colMobile = findColumn(headers, [
+        'MOBILE NO', 'MOBILE NO.', "Father's Mobile No", "Father's Mobile Number",
+        'Father Mobile No', 'Father Mobile', 'Parents Mobile No',
+        'Mobile Number', 'Mobile No', 'Mob No', 'Mobile', 'Contact No', 'Contact Number', 'Phone No', 'Phone', 'Mob', 'मोबाइल नंबर'
+      ], { exclude: ['aadhar', 'aadhaar', 'adhar', 'name', 'abha', 'gender', 'sex', 'dob', 'birth'] });
+
+      const colGender = findColumn(headers, ['GENDER', 'SEX', 'लिंग'], {
+        exclude: ['name', 'aadhar', 'aadhaar', 'mobile', 'phone']
+      });
+
+      const colAbha = findColumn(headers, [
+        'ABHA Number', 'ABHA NO.', 'ABHA NO', 'Abha Number', 'ABHA ID', 'ABHA'
+      ], { exclude: ['name', 'aadhar', 'aadhaar', 'mobile', 'phone'] });
+
+      let fallbackToStudentNameCount = 0;
+      const mappedStudents = [];
+
+      rawDataRows.forEach((r, i) => {
+        const dobVal = colDob >= 0 ? parseDate(r[colDob]) : '';
+        const motherVal = getVal(r, colMother);
+        const fatherVal = getVal(r, colFather);
+        const aadhaarVal = cleanAadhaar(getVal(r, colAadhaar));
+        const mobileVal = cleanMobile(getVal(r, colMobile));
+        const abhaVal = colAbha >= 0 ? getVal(r, colAbha) : '';
+        const genderVal = colGender >= 0 ? getVal(r, colGender) : '';
+
+        let finalName = '';
+        let schoolNameVal = '';
+        let aadhaarNameVal = '';
+
+        if (resolvedMode === 'mp') {
+          aadhaarNameVal = getVal(r, colAadhaarName);
+          schoolNameVal = getVal(r, colSchoolName);
+          const validAadhaarName = !isPlaceholder(aadhaarNameVal, true) ? aadhaarNameVal : '';
+          const validSchoolName = !isPlaceholder(schoolNameVal, false) ? schoolNameVal : '';
+          if (validAadhaarName) {
+            finalName = validAadhaarName;
+          } else if (validSchoolName) {
+            finalName = validSchoolName;
+            if (colAadhaarName >= 0) fallbackToStudentNameCount++;
+          }
+        } else {
+          finalName = getVal(r, colName);
+        }
+
+        // Skip completely blank or SN-only pre-numbered rows
+        const hasAnyStudentData = [finalName, schoolNameVal, dobVal, motherVal, fatherVal, aadhaarVal, mobileVal, abhaVal].some(v => v !== '');
+        if (!hasAnyStudentData) return;
+
+        // Skip repeated header rows inside multi-page Excel exports
+        const nFinal = normalize(finalName);
+        const nAadhaar = normalize(getVal(r, colAadhaar));
+        if (
+          (nFinal === 'studentname' || nFinal === 'aadharacordongname' || nFinal === 'fullnameasonaadharcard') &&
+          (nAadhaar === 'aadharno' || nAadhaar === 'aadhaarno' || nAadhaar === 'adharno' || nAadhaar === 'aadhaarnumber' || nAadhaar === 'aadharnumber')
+        ) {
+          return;
+        }
+
+        mappedStudents.push({
+          id: 'row_' + Date.now() + '_' + i,
+          name: finalName,
+          schoolName: schoolNameVal,
+          aadhaarName: aadhaarNameVal,
+          gender: genderVal,
+          dob: dobVal,
+          mother: motherVal,
+          father: fatherVal,
+          aadhaar: aadhaarVal,
+          mobile: mobileVal,
+          abha: abhaVal
+        });
+      });
+
+      students = mappedStudents;
+      editorSection.style.display = 'block';
+      renderTable();
+
+      // Update Mapping Summary Strip
+      if (mappingSummary) {
+        const modeText = resolvedMode === 'mp'
+          ? `📍 MP Mode ${selectedMode === 'auto' ? '(Auto-Detected)' : '(Manual)'}`
+          : `🏫 Haryana Mode ${selectedMode === 'auto' ? '(Auto-Detected)' : '(Manual)'}`;
+        const nameSource = resolvedMode === 'mp'
+          ? `${colAadhaarName >= 0 ? headers[colAadhaarName] : '—'}${colSchoolName >= 0 ? ' → fallback: ' + headers[colSchoolName] : ''}`
+          : (colName >= 0 ? headers[colName] : 'Not Found');
+        const aadhaarSource = colAadhaar >= 0 ? headers[colAadhaar] : 'Not Found';
+        const mobileSource = colMobile >= 0 ? headers[colMobile] : 'Not Found';
+        const dobSource = colDob >= 0 ? headers[colDob] : 'Blank (No DOB column)';
+
+        mappingSummary.innerHTML = `
+          <span class="map-pill ${resolvedMode === 'mp' ? 'mode-mp' : 'mode-haryana'}">${escapeHtml(modeText)}</span>
+          <span class="map-pill">📑 Header Row #${headerRowIdx + 1}</span>
+          <span class="map-pill">👤 Name ← ${escapeHtml(nameSource)}</span>
+          <span class="map-pill">🪪 Aadhaar ← ${escapeHtml(aadhaarSource)}</span>
+          <span class="map-pill">📱 Mobile ← ${escapeHtml(mobileSource)}</span>
+          <span class="map-pill">🎂 DOB ← ${escapeHtml(dobSource)}</span>
+        `;
+        mappingSummary.style.display = 'flex';
+      }
+
+      if (resolvedMode === 'mp') {
+        const fallbackMsg = fallbackToStudentNameCount > 0
+          ? ` (<b>${fallbackToStudentNameCount}</b> में AADHAR ACORDONG NAME खाली होने पर STUDENT NAME लिया गया)`
+          : '';
+        showStatus(
+          `<b>MP Format</b> लोड हुआ (Header Row #${headerRowIdx + 1})! <b>${students.length}</b> छात्रों का डाटा मिला — <b>AADHAR ACORDONG NAME</b> को Student Name में मैप किया गया${fallbackMsg}।`,
+          'ok'
+        );
+      } else {
+        showStatus(
+          `<b>Haryana Format</b> लोड हुआ (Header Row #${headerRowIdx + 1})! <b>${students.length}</b> छात्रों का डाटा मिला। अब आप नीचे इसे एडिट या डिलीट कर सकते हैं।`,
+          'ok'
+        );
+      }
+      showToast(`${students.length} Records (${resolvedMode.toUpperCase()}) Loaded!`);
+    }
+
     function processFile(file) {
       originalFileName = file.name.replace(/\.(xlsx|xls)$/i, '');
       fileNameText.textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
@@ -882,56 +1439,16 @@
         try {
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-          const sheetName = workbook.SheetNames[0];
-          const sheet = workbook.Sheets[sheetName];
-          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
-
-          if (!rows || rows.length < 2) {
-            throw new Error('Is Excel sheet me student data nahi mila.');
-          }
-
-          const headers = rows[0].map(v => String(v ?? '').trim());
-          const dataRows = rows.slice(1).filter(r => r.some(v => String(v ?? '').trim() !== ''));
-
-          const colName = findColumn(headers, [
-            'FullName as on Aadhar Card', 'FullName as on Aadhaar Card', 'Student Name', 'StudentName', 'Name of Student', 'Name', 'विद्यार्थी का नाम'
-          ]);
-          const colDob = findColumn(headers, [
-            'Date of Birth', 'Birth Date', 'DOB', 'DateOfBirth', 'BirthDate', 'जन्म तिथि'
-          ]);
-          const colMother = findColumn(headers, [
-            "Mother's Full Name as on Aadhaar", "Mother's Full Name as on Aadhaar Card", "Mother's Name", "Mother Name", "Mothers Name", "माता का नाम"
-          ]);
-          const colFather = findColumn(headers, [
-            "Father's Full Name aso on Aadhar Card", "Father's Full Name as on Aadhar Card", "Father's Full Name as on Aadhaar Card", "Father's Name", "Father Name", "Fathers Name", "पिता का नाम"
-          ]);
-          const colAadhaar = findColumn(headers, [
-            'Aadhaar Number (If any)', 'Aadhaar Number', 'Aadhar Number', 'Aadhaar', 'Aadhar', 'UID', 'आधार नंबर'
-          ]);
-          const colMobile = findColumn(headers, [
-            "Father's Mobile No", "Father's Mobile Number", "Father Mobile No", "Father Mobile", "Mobile Number", "Mobile No", "Mobile", "Contact No", "Phone", "Mob", "मोबाइल नंबर"
-          ]);
-          const colAbha = findColumn(headers, [
-            'ABHA Number', 'ABHA', 'Abha Number', 'ABHA ID'
-          ]);
-
-          students = dataRows.map((r, i) => ({
-            id: 'row_' + Date.now() + '_' + i,
-            name: getVal(r, colName),
-            dob: parseDate(r[colDob]),
-            mother: getVal(r, colMother),
-            father: getVal(r, colFather),
-            aadhaar: getVal(r, colAadhaar),
-            mobile: cleanMobile(getVal(r, colMobile)),
-            abha: colAbha >= 0 ? getVal(r, colAbha) : ''
+          loadedSheets = workbook.SheetNames.map(sheetName => ({
+            name: sheetName,
+            rows: XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: '', raw: true })
           }));
 
-          editorSection.style.display = 'block';
-          renderTable();
-          showStatus(`सफलतापूर्वक लोड हुआ! <b>${students.length}</b> छात्रों का डाटा मिला। अब आप नीचे इसे एडिट या डिलीट कर सकते हैं।`, 'ok');
-          showToast(`${students.length} Records Loaded!`);
+          applyLoadedSheets();
 
         } catch (err) {
+          loadedSheets = null;
+          if (mappingSummary) mappingSummary.style.display = 'none';
           showStatus(err.message || 'Excel फ़ाइल पढ़ने में त्रुटि हुई।', 'err');
         }
       };
@@ -947,16 +1464,38 @@
       const filtered = students.filter(st => {
         if (!searchTerm) return true;
         return (
-          st.name.toLowerCase().includes(searchTerm) ||
-          st.father.toLowerCase().includes(searchTerm) ||
-          st.mother.toLowerCase().includes(searchTerm) ||
-          st.mobile.includes(searchTerm) ||
-          st.aadhaar.includes(searchTerm) ||
-          st.dob.includes(searchTerm)
+          (st.name || '').toLowerCase().includes(searchTerm) ||
+          (st.schoolName || '').toLowerCase().includes(searchTerm) ||
+          (st.gender || '').toLowerCase().includes(searchTerm) ||
+          (st.father || '').toLowerCase().includes(searchTerm) ||
+          (st.mother || '').toLowerCase().includes(searchTerm) ||
+          (st.mobile || '').includes(searchTerm) ||
+          (st.aadhaar || '').includes(searchTerm) ||
+          (st.dob || '').includes(searchTerm) ||
+          (st.abha || '').toLowerCase().includes(searchTerm)
         );
       });
 
       recordCountBadge.innerHTML = `👥 <b>${students.length}</b> Total Students ${searchTerm ? `(Showing ${filtered.length})` : ''}`;
+
+      if (activeModePill) {
+        activeModePill.style.display = 'inline-flex';
+        activeModePill.className = `stat-badge ${resolvedMode === 'mp' ? 'mode-mp' : 'mode-haryana'}`;
+        activeModePill.textContent = resolvedMode === 'mp' ? '📍 MP Format' : '🏫 Haryana Format';
+      }
+
+      if (missingAadhaarBadge) {
+        const missingCount = students.filter(st => {
+          const d = String(st.aadhaar || '').replace(/\D/g, '');
+          return d.length < 8 || /^0+$/.test(d);
+        }).length;
+        if (missingCount > 0) {
+          missingAadhaarBadge.style.display = 'inline-flex';
+          missingAadhaarBadge.textContent = `⚠️ ${missingCount} No Aadhaar`;
+        } else {
+          missingAadhaarBadge.style.display = 'none';
+        }
+      }
 
       if (filtered.length === 0) {
         const tr = document.createElement('tr');
@@ -974,9 +1513,13 @@
         const tr = document.createElement('tr');
         tr.id = st.id;
 
+        const nameTitle = (st.schoolName && st.schoolName !== st.name)
+          ? `Click to edit | School Name: ${st.schoolName}`
+          : 'Click to edit';
+
         tr.innerHTML = `
           <td class="sn-cell">${trueIndex + 1}</td>
-          <td class="editable" contenteditable="true" data-field="name" title="Click to edit">${escapeHtml(st.name)}</td>
+          <td class="editable" contenteditable="true" data-field="name" title="${escapeHtml(nameTitle)}">${escapeHtml(st.name)}</td>
           <td class="editable" contenteditable="true" data-field="dob" title="Click to edit (DD-MM-YYYY)">${escapeHtml(st.dob)}</td>
           <td class="editable" contenteditable="true" data-field="mother" title="Click to edit">${escapeHtml(st.mother)}</td>
           <td class="editable" contenteditable="true" data-field="father" title="Click to edit">${escapeHtml(st.father)}</td>
@@ -1007,11 +1550,20 @@
           if (field === 'mobile') {
             value = cleanMobile(value);
             this.innerText = value;
+          } else if (field === 'aadhaar') {
+            value = cleanAadhaar(value);
+            this.innerText = value;
+          } else if (field === 'dob' && value) {
+            value = parseDate(value);
+            this.innerText = value;
           }
 
           const targetStudent = students.find(s => s.id === rowId);
           if (targetStudent && targetStudent[field] !== value) {
             targetStudent[field] = value;
+            if (field === 'aadhaar') {
+              renderTable();
+            }
             showToast(`Updated ${field.toUpperCase()}`, '✏️');
           }
         });
@@ -1046,10 +1598,14 @@
     }
 
     addRowBtn.addEventListener('click', () => {
+      const effectiveMode = selectedMode === 'auto' ? resolvedMode : selectedMode;
       const newStudent = {
         id: 'row_' + Date.now(),
         name: 'New Student',
-        dob: '01-01-2015',
+        schoolName: '',
+        aadhaarName: '',
+        gender: '',
+        dob: effectiveMode === 'mp' ? '' : '01-01-2015',
         mother: '',
         father: '',
         aadhaar: '',
@@ -1217,7 +1773,7 @@
             st.dob || '',
             st.mother || '',
             st.father || '',
-            st.aadhaar || '',
+            cleanAadhaar(st.aadhaar) || '',
             cleanMobile(st.mobile) || '',
             st.abha || ''
           ]);
@@ -1280,6 +1836,13 @@
     removeFileBtn.addEventListener('click', () => {
       fileInput.value = '';
       fileInfo.style.display = 'none';
+      if (mappingSummary) {
+        mappingSummary.style.display = 'none';
+        mappingSummary.innerHTML = '';
+      }
+      if (activeModePill) activeModePill.style.display = 'none';
+      if (missingAadhaarBadge) missingAadhaarBadge.style.display = 'none';
+      loadedSheets = null;
       students = [];
       tableBody.innerHTML = '';
       editorSection.style.display = 'none';
