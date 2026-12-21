@@ -119,6 +119,10 @@
                 <span class="toggle-icon">✓</span>
                 <span class="toggle-label">⚖️ Fill Weight (WHO Medians)</span>
             </button>
+            <button type="button" class="btn-toggle active" id="btnToggleAwcVision" data-field="vision">
+                <span class="toggle-icon">✓</span>
+                <span class="toggle-label">👁️ Fill Vision (6/6)</span>
+            </button>
             <button type="button" class="btn-toggle active" id="btnToggleAwcHead" data-field="head">
                 <span class="toggle-icon">✓</span>
                 <span class="toggle-label">👶 Fill Head Circumference</span>
@@ -131,10 +135,33 @@
                 <span class="toggle-icon">✓</span>
                 <span class="toggle-label">🍼 Fill Birth Weight (DOB)</span>
             </button>
-            <button type="button" class="btn-toggle" id="btnToggleAwcHb" data-field="hb">
-                <span class="toggle-icon">✕</span>
-                <span class="toggle-label">🩸 Fill Hb (Optional)</span>
+            <button type="button" class="btn-toggle active" id="btnToggleAwcHb" data-field="hb">
+                <span class="toggle-icon">✓</span>
+                <span class="toggle-label">🩸 Fill Hb (Age Groups)</span>
             </button>
+        </div>
+
+        <!-- AWC Hb Age Group Selector (Visible ONLY in AWC Mode) -->
+        <div class="buttons-bar" id="awcHbAgeGroupBar" style="display: none; margin-top: 4px;">
+            <div class="awc-hb-age-box" id="awcHbAgeBox">
+                <div class="awc-hb-age-header">
+                    <span class="awc-hb-age-title">🩸 AWC Hb Age Groups (0–6 Yrs):</span>
+                    <span class="awc-hb-age-hint" id="awcHbAgeHint">केवल चुनी गई उम्र के बच्चों में ही Hb भरेगा</span>
+                    <div class="awc-hb-quick-actions">
+                        <button type="button" class="awc-mini-btn" id="btnAwcHbSelect3to6">3–6 Yrs</button>
+                        <button type="button" class="awc-mini-btn" id="btnAwcHbSelectAll">All (0–6)</button>
+                        <button type="button" class="awc-mini-btn" id="btnAwcHbClear">Clear</button>
+                    </div>
+                </div>
+                <div class="awc-hb-age-options" id="awcHbAgeOptions">
+                    <label class="awc-age-chip"><input type="checkbox" class="awc-hb-age-chk" value="0-1"><span>0–1 Yr</span></label>
+                    <label class="awc-age-chip"><input type="checkbox" class="awc-hb-age-chk" value="1-2"><span>1–2 Yrs</span></label>
+                    <label class="awc-age-chip"><input type="checkbox" class="awc-hb-age-chk" value="2-3"><span>2–3 Yrs</span></label>
+                    <label class="awc-age-chip checked"><input type="checkbox" class="awc-hb-age-chk" value="3-4" checked><span>3–4 Yrs</span></label>
+                    <label class="awc-age-chip checked"><input type="checkbox" class="awc-hb-age-chk" value="4-5" checked><span>4–5 Yrs</span></label>
+                    <label class="awc-age-chip checked"><input type="checkbox" class="awc-hb-age-chk" value="5-6" checked><span>5–6 Yrs</span></label>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Defect Mode Selector (Shared for School & AWC Modes) -->

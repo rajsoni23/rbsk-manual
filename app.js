@@ -295,7 +295,68 @@
 
     const schoolButtonsBar = document.getElementById("schoolButtonsBar");
     const awcButtonsBar = document.getElementById("awcButtonsBar");
+    const awcHbAgeGroupBar = document.getElementById("awcHbAgeGroupBar");
+    const awcHbAgeBox = document.getElementById("awcHbAgeBox");
+    const awcHbAgeHint = document.getElementById("awcHbAgeHint");
+    const btnAwcHbSelect3to6 = document.getElementById("btnAwcHbSelect3to6");
+    const btnAwcHbSelectAll = document.getElementById("btnAwcHbSelectAll");
+    const btnAwcHbClear = document.getElementById("btnAwcHbClear");
     const activeModeBadge = document.getElementById("activeModeBadge");
+
+    function getSelectedAwcHbAgeGroups() {
+        const selected = new Set();
+        document.querySelectorAll(".awc-hb-age-chk:checked").forEach((chk) => {
+            selected.add(chk.value);
+        });
+        return selected;
+    }
+
+    function getAwcAgeBucket(totalMonths) {
+        const m = Number(totalMonths);
+        if (isNaN(m) || m < 12) return "0-1";
+        if (m < 24) return "1-2";
+        if (m < 36) return "2-3";
+        if (m < 48) return "3-4";
+        if (m < 60) return "4-5";
+        return "5-6";
+    }
+
+    function isAgeInAwcHbGroups(totalMonths, selectedGroups) {
+        if (!selectedGroups || selectedGroups.size === 0) return false;
+        return selectedGroups.has(getAwcAgeBucket(totalMonths));
+    }
+
+    function setAwcHbCheckboxes(valuesToCheck) {
+        const set = new Set(valuesToCheck);
+        document.querySelectorAll(".awc-hb-age-chk").forEach((chk) => {
+            chk.checked = set.has(chk.value);
+            const chip = chk.closest(".awc-age-chip");
+            if (chip) chip.classList.toggle("checked", chk.checked);
+        });
+    }
+
+    function syncAwcHbAgeUI(matchedCount = null, totalCount = null) {
+        const hbActive = isButtonActive("btnToggleAwcHb");
+        if (awcHbAgeBox) {
+            awcHbAgeBox.classList.toggle("disabled-group", !hbActive);
+        }
+        document.querySelectorAll(".awc-hb-age-chk").forEach((chk) => {
+            const chip = chk.closest(".awc-age-chip");
+            if (chip) chip.classList.toggle("checked", chk.checked);
+        });
+        if (awcHbAgeHint) {
+            const selectedCount = getSelectedAwcHbAgeGroups().size;
+            if (!hbActive) {
+                awcHbAgeHint.textContent = "Fill Hb बटन OFF है — किसी भी उम्र में Hb नहीं भरेगा";
+            } else if (selectedCount === 0) {
+                awcHbAgeHint.textContent = "कोई उम्र नहीं चुनी गई — Hb नहीं भरेगा";
+            } else if (matchedCount !== null && totalCount !== null) {
+                awcHbAgeHint.textContent = `चुने गए Age Group में ${matchedCount} / ${totalCount} बच्चों में Hb भरेगा`;
+            } else {
+                awcHbAgeHint.textContent = "केवल चुनी गई उम्र के बच्चों में ही Hb भरेगा";
+            }
+        }
+    }
 
     // Defect & Hb Controls
     const optDefectMode = document.getElementById("optDefectMode");
@@ -602,6 +663,32 @@
         if (customHbMin) customHbMin.addEventListener("input", executeAutoFill);
         if (customHbMax) customHbMax.addEventListener("input", executeAutoFill);
 
+        // AWC Hb Age Group Checkboxes & Quick Select Buttons
+        document.querySelectorAll(".awc-hb-age-chk").forEach((chk) => {
+            chk.addEventListener("change", () => {
+                syncAwcHbAgeUI();
+                executeAutoFill();
+            });
+        });
+        if (btnAwcHbSelect3to6) {
+            btnAwcHbSelect3to6.addEventListener("click", () => {
+                setAwcHbCheckboxes(["3-4", "4-5", "5-6"]);
+                executeAutoFill();
+            });
+        }
+        if (btnAwcHbSelectAll) {
+            btnAwcHbSelectAll.addEventListener("click", () => {
+                setAwcHbCheckboxes(["0-1", "1-2", "2-3", "3-4", "4-5", "5-6"]);
+                executeAutoFill();
+            });
+        }
+        if (btnAwcHbClear) {
+            btnAwcHbClear.addEventListener("click", () => {
+                setAwcHbCheckboxes([]);
+                executeAutoFill();
+            });
+        }
+
         if (processBtn) processBtn.addEventListener("click", executeAutoFill);
         if (downloadBtn) downloadBtn.addEventListener("click", downloadProcessedExcel);
         if (resetBtn) resetBtn.addEventListener("click", resetApp);
@@ -695,9 +782,12 @@
                 if (detectedType === "AWC") {
                     if (schoolButtonsBar) schoolButtonsBar.style.display = "none";
                     if (awcButtonsBar) awcButtonsBar.style.display = "flex";
+                    if (awcHbAgeGroupBar) awcHbAgeGroupBar.style.display = "flex";
+                    syncAwcHbAgeUI();
                 } else {
                     if (schoolButtonsBar) schoolButtonsBar.style.display = "flex";
                     if (awcButtonsBar) awcButtonsBar.style.display = "none";
+                    if (awcHbAgeGroupBar) awcHbAgeGroupBar.style.display = "none";
                 }
 
                 if (defectMaxStudentsHint) {
@@ -755,8 +845,8 @@
 
         // Determine if AWC or School
         const isAwcSheet =
-            normHeaders.some((h) => h.includes("awc") || h.includes("awcchildid")) ||
-            normHeaders.some((h) => h.includes("headcur") || h.includes("muac") || h.includes("birthweight")) ||
+            normHeaders.some((h) => h.includes("awc") || h.includes("awcchildid") || h.includes("anganwadi")) ||
+            normHeaders.some((h) => h.includes("headcur") || h.includes("headcircumference") || h.includes("muac") || h.includes("birthweight") || h.includes("birthwt")) ||
             sheetName.toLowerCase().includes("awc") ||
             sheetName.toLowerCase().includes("anganwadi");
 
@@ -774,19 +864,32 @@
             return -1;
         };
 
+        const findColIdxExcluding = (excludeTerms, ...aliases) => {
+            const allowed = (h) => !excludeTerms.some((term) => h.includes(term));
+            for (const alias of aliases) {
+                const foundIdx = normHeaders.findIndex((h) => allowed(h) && h === alias);
+                if (foundIdx >= 0) return foundIdx;
+            }
+            for (const alias of aliases) {
+                const foundIdx = normHeaders.findIndex((h) => allowed(h) && h.includes(alias));
+                if (foundIdx >= 0) return foundIdx;
+            }
+            return -1;
+        };
+
         colIndexMap = {
             sn: findColIdx("sn", "sno", "srno", "serialnumber"),
             id: findColIdx("penid", "awcchildid", "pen", "childid", "studentid", "id"),
-            name: findColIdx("studentname", "childname", "name", "student", "child"),
+            name: findColIdxExcluding(["father", "mother"], "studentname", "childname", "name", "student", "child"),
             gender: findColIdx("gender", "sex"),
             dob: findColIdx("dob", "dateofbirth", "birthdate", "birth"),
             age: findColIdx("age", "childage", "ageinyears", "ageyears"),
             class: findColIdx("class", "grade", "standard"),
-            weight: findColIdx("weightkg", "weight", "wt", "childweight"),
+            weight: findColIdxExcluding(["birth"], "weightkg", "weight", "wt", "childweight"),
             height: findColIdx("heightlengthcm", "heightcm", "height", "ht", "length"),
-            hb: findColIdx("hbcount", "hb", "hemoglobin", "haemoglobin", "hgb", "bloodhb", "hblevel"),
-            visionLeft: findColIdx("visionleft", "leftvision", "visleft", "visionl", "bayeinaankh"),
-            visionRight: findColIdx("visionright", "rightvision", "visright", "visionr", "dayeinaankh"),
+            hb: findColIdx("hbcount", "hb", "hemoglobin", "haemoglobin", "hgb", "bloodhb", "hblevel", "hbgdl"),
+            visionLeft: findColIdx("visionleft", "leftvision", "visleft", "visionl", "bayeinaankh", "lefteye"),
+            visionRight: findColIdx("visionright", "rightvision", "visright", "visionr", "dayeinaankh", "righteye"),
             defect: findColIdx("defectname", "defect", "defects", "healthstatus", "healthdefect", "condition", "disease", "selectdefecttype"),
             facilityType: findColIdx("referredfacilitytype", "facilitytype", "referredfacility", "facility"),
             facilityName: findColIdx("referredfacilityname", "facilityname"),
@@ -797,6 +900,15 @@
             father: findColIdx("fathersname", "fathername", "father", "guardian"),
             mother: findColIdx("mothersname", "mothername", "mother")
         };
+
+        // Ensure HB column exists in AWC mode if absent from template
+        if (isAwcSheet && colIndexMap.hb < 0) {
+            colIndexMap.hb = headerKeys.length;
+            headerKeys.push("HB");
+            if (rawGrid[headerRowIdx]) {
+                rawGrid[headerRowIdx][colIndexMap.hb] = "HB";
+            }
+        }
 
         // Ensure Defect column exists
         if (colIndexMap.defect < 0) {
@@ -922,11 +1034,11 @@
         if (isAwc) {
             fillHeight = isButtonActive("btnToggleAwcHeight");
             fillWeight = isButtonActive("btnToggleAwcWeight");
+            fillVision = isButtonActive("btnToggleAwcVision");
             fillHead = isButtonActive("btnToggleAwcHead");
             fillMuac = isButtonActive("btnToggleAwcMuac");
             fillBirthWeight = isButtonActive("btnToggleAwcBirthWeight");
             fillHb = isButtonActive("btnToggleAwcHb");
-            fillVision = false; // Never auto-fill vision for AWC (RBSK rules)
         } else {
             fillHeight = isButtonActive("btnToggleHeight");
             fillWeight = isButtonActive("btnToggleWeight");
@@ -937,6 +1049,7 @@
         const safeOnlyBlank = optSafeOnlyBlank ? optSafeOnlyBlank.checked : true;
         const defectMode = optDefectMode ? optDefectMode.value : "auto_hb";
         const specificDefectVal = optSpecificDefect ? optSpecificDefect.value : "healthy";
+        const selectedAwcHbGroups = isAwc ? getSelectedAwcHbAgeGroups() : null;
 
         const options = {
             fillHeight,
@@ -944,7 +1057,7 @@
             fillHb,
             fillVision,
             defaultVision: "6/6",
-            awcVision: false,
+            awcVision: isAwc ? fillVision : false,
             fillBirthWeight,
             fillHead,
             fillMuac,
@@ -960,6 +1073,7 @@
         let totalHeightFilled = 0;
         let totalHbFilled = 0;
         let totalVisionFilled = 0;
+        let totalAwcHbEligible = 0;
 
         if (defectMode === "specific") {
             generateRandomDefectAssignments(false);
@@ -998,9 +1112,13 @@
                 }
             }
 
-            // 2. Hemoglobin (Hb)
+            // 2. Hemoglobin (Hb) — for AWC, respect selected 0-6 years age groups
             let finalHb = st.originalHb;
-            if (fillHb && computed.hb) {
+            const isHbAgeEligible = !isAwc || isAgeInAwcHbGroups(computed.totalMonths, selectedAwcHbGroups);
+            if (isAwc && isHbAgeEligible) {
+                totalAwcHbEligible++;
+            }
+            if (fillHb && isHbAgeEligible && computed.hb) {
                 if (!safeOnlyBlank || !finalHb) {
                     finalHb = computed.hb;
                     autoFlags.hb = true;
@@ -1110,6 +1228,9 @@
             hb: totalHbFilled,
             vision: totalVisionFilled
         };
+        if (isAwc) {
+            syncAwcHbAgeUI(totalAwcHbEligible, studentRowsData.length);
+        }
         renderStats(lastAutoStats);
 
         currentPage = 1;
@@ -1418,8 +1539,10 @@
             const facColIdx = colIndexMap.facilityType;
 
             // Ensure Vision cells have explicit String type 's' and Text format '@'
+            const firstDataRowIdx = headerRowIdx + 1;
+            const firstDataExcelRow = headerRowIdx + 2;
             const range = XLSX.utils.decode_range(worksheet["!ref"] || "A1:A1");
-            for (let R = 1; R <= range.e.r; R++) {
+            for (let R = firstDataRowIdx; R <= range.e.r; R++) {
                 if (vlColIdx >= 0) {
                     const addrL = XLSX.utils.encode_cell({ r: R, c: vlColIdx });
                     if (!worksheet[addrL]) worksheet[addrL] = { t: "s", v: "", z: "@" };
@@ -1530,28 +1653,28 @@
                 if (defectColIdx >= 0) {
                     const colLetter = XLSX.utils.encode_col(defectColIdx);
                     const formulaRef = `Instructions!$G$2:$G${DEFECT_OPTIONS.length + 1}`;
-                    dvRules.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${colLetter}2:${colLetter}${maxRow}"><formula1>${formulaRef}</formula1></dataValidation>`);
+                    dvRules.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${colLetter}${firstDataExcelRow}:${colLetter}${maxRow}"><formula1>${formulaRef}</formula1></dataValidation>`);
                 }
 
                 // 2. Vision Left
                 if (vlColIdx >= 0) {
                     const colLetter = XLSX.utils.encode_col(vlColIdx);
                     const dvVisionOptions = VISION_OPTIONS.join(",");
-                    dvRules.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${colLetter}2:${colLetter}${maxRow}"><formula1>&quot;${dvVisionOptions}&quot;</formula1></dataValidation>`);
+                    dvRules.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${colLetter}${firstDataExcelRow}:${colLetter}${maxRow}"><formula1>&quot;${dvVisionOptions}&quot;</formula1></dataValidation>`);
                 }
 
                 // 3. Vision Right
                 if (vrColIdx >= 0) {
                     const colLetter = XLSX.utils.encode_col(vrColIdx);
                     const dvVisionOptions = VISION_OPTIONS.join(",");
-                    dvRules.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${colLetter}2:${colLetter}${maxRow}"><formula1>&quot;${dvVisionOptions}&quot;</formula1></dataValidation>`);
+                    dvRules.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${colLetter}${firstDataExcelRow}:${colLetter}${maxRow}"><formula1>&quot;${dvVisionOptions}&quot;</formula1></dataValidation>`);
                 }
 
                 // 4. Referred Facility Type
                 if (facColIdx >= 0) {
                     const colLetter = XLSX.utils.encode_col(facColIdx);
                     const dvFacOptions = FACILITY_OPTIONS.join(",");
-                    dvRules.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${colLetter}2:${colLetter}${maxRow}"><formula1>&quot;${dvFacOptions}&quot;</formula1></dataValidation>`);
+                    dvRules.push(`<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${colLetter}${firstDataExcelRow}:${colLetter}${maxRow}"><formula1>&quot;${dvFacOptions}&quot;</formula1></dataValidation>`);
                 }
 
                 if (dvRules.length) {
@@ -1605,6 +1728,7 @@
         fileInfoSection.style.display = "none";
         controlsSection.style.display = "none";
         previewSection.style.display = "none";
+        if (awcHbAgeGroupBar) awcHbAgeGroupBar.style.display = "none";
         dropZone.style.display = "flex";
     }
 

@@ -227,7 +227,12 @@ function computeStudentAge(dobVal, ageText, classText) {
             months = Math.round((num - years) * 12);
         }
 
-        if (years > 0 || months > 0) {
+        const isExplicitZeroOrSubMonth =
+            Boolean(yMatch || mMatch) ||
+            /^\d+(\.\d+)?$/.test(str) ||
+            /\b(?:day|days|week|weeks|wk|wks|दिन|सप्ताह)\b/.test(str);
+
+        if (years > 0 || months > 0 || isExplicitZeroOrSubMonth) {
             return { years, months, totalMonths: (years * 12) + months, source: "ageText" };
         }
     }
@@ -300,13 +305,14 @@ function computeRbskParameters(student, options = {}) {
     } = options;
 
     const gender = normalizeGenderValue(student.gender);
-    const { years, months, totalMonths } = computeStudentAge(student.dob, student.age, student.class);
+    const { years, months, totalMonths, source: ageSource } = computeStudentAge(student.dob, student.age, student.class);
 
     // Classification Rule:
     // <= 5.0 years (totalMonths <= 60): Uses WHO Under-5 standards (Length-Age, Weight-Age, Weight-Height)
     // > 5.0 years (61+ months, or 6+ years): Evaluated using BMI!
     const isUnderFive = totalMonths > 0 ? totalMonths <= 60 : (years <= 5 && months === 0);
     const isAwcChild = Boolean(isAwc || student.isAwc || isUnderFive);
+    const hasValidDob = Boolean(student.dob && parseDateFlexible(student.dob));
 
     const getOffset = (range = 1) => {
         if (!naturalVariation) return 0;
@@ -321,6 +327,27 @@ function computeRbskParameters(student, options = {}) {
         return String(Math.round(val));
     };
 
+    const computeHbValue = (useAwcNormalRange, schoolBaseHb = 12) => {
+        if (hbRange === "mild") {
+            const val = 10.0 + Math.random() * 1.4;
+            return allowDecimal ? val.toFixed(1) : String(Math.round(val));
+        }
+        if (hbRange === "custom") {
+            const min = Math.min(customHbMin, customHbMax);
+            const max = Math.max(customHbMin, customHbMax);
+            const val = min + Math.random() * (max - min);
+            return allowDecimal ? val.toFixed(1) : String(Math.round(val));
+        }
+        if (useAwcNormalRange) {
+            const val = 11.5 + Math.random() * 1.5; // 11.5 - 13.0 (never < 11.5 when rounded)
+            return allowDecimal ? val.toFixed(1) : String(Math.round(val));
+        }
+        if (allowDecimal) {
+            return (schoolBaseHb - 0.4 + Math.random() * 1.2).toFixed(1);
+        }
+        return String(Math.max(11, Math.min(15, schoolBaseHb + getOffset(1))));
+    };
+
     let calculatedHeight = "";
     let calculatedWeight = "";
     let calculatedHead = "";
@@ -332,7 +359,8 @@ function computeRbskParameters(student, options = {}) {
 
     if (isUnderFive) {
         // --- Under 5 Years (0 - 60 Months) WHO Standards ---
-        const m = Math.max(1, Math.min(60, totalMonths || (years ? years * 12 : (months || 1))));
+        const isZeroMonthInfant = totalMonths === 0 && (ageSource === "dob" || ageSource === "ageText");
+        const m = isZeroMonthInfant ? 0 : Math.max(1, Math.min(60, totalMonths || (years ? years * 12 : (months || 1))));
         const under5Table = gender === "female" ? WHO_UNDER5_GIRLS : WHO_UNDER5_BOYS;
         const whoEntry = under5Table[m] || under5Table[12];
 
@@ -356,7 +384,6 @@ function computeRbskParameters(student, options = {}) {
         }
 
         // Birth weight: only when DOB is available and toggle is active
-        const hasValidDob = Boolean(student.dob && parseDateFlexible(student.dob));
         if (fillBirthWeight && hasValidDob) {
             const bWeights = ["2.6", "2.7", "2.8", "2.9", "3.0", "3.1"];
             calculatedBirthWeight = bWeights[Math.floor(Math.random() * bWeights.length)];
@@ -364,27 +391,16 @@ function computeRbskParameters(student, options = {}) {
 
         // Hb for AWC (if enabled)
         if (fillHb) {
-            if (hbRange === "mild") {
-                const val = 10.0 + Math.random() * 1.4;
-                calculatedHb = allowDecimal ? val.toFixed(1) : String(Math.round(val));
-            } else if (hbRange === "custom") {
-                const min = Math.min(customHbMin, customHbMax);
-                const max = Math.max(customHbMin, customHbMax);
-                const val = min + Math.random() * (max - min);
-                calculatedHb = allowDecimal ? val.toFixed(1) : String(Math.round(val));
-            } else {
-                const val = 11.5 + Math.random() * 1.5; // 11.5 - 13.0
-                calculatedHb = allowDecimal ? val.toFixed(1) : String(Math.round(val));
-            }
+            calculatedHb = computeHbValue(true, 12);
         }
 
         // Vision for Under 5: skipped by default unless awcVision option is enabled
         if (fillVision && awcVision) {
-            calculatedVisionLeft = defaultVision;
-            calculatedVisionRight = defaultVision;
+            calculatedVisionLeft = defaultVision || "6/6";
+            calculatedVisionRight = defaultVision || "6/6";
         }
     } else {
-        // --- School Students (> 5 Years / 6+ Years): Evaluated via BMI ---
+        // --- > 5 Years (School Students, or 5-6 Years AWC Children) ---
         let y = years;
         if (y <= 5) y = 6;
         y = Math.max(6, Math.min(20, y));
@@ -414,27 +430,27 @@ function computeRbskParameters(student, options = {}) {
             calculatedWeight = formatNumber(finalW);
         }
 
-        // Hemoglobin for School
-        if (fillHb) {
-            if (hbRange === "mild") {
-                const val = 10.0 + Math.random() * 1.4;
-                calculatedHb = allowDecimal ? val.toFixed(1) : String(Math.round(val));
-            } else if (hbRange === "custom") {
-                const min = Math.min(customHbMin, customHbMax);
-                const max = Math.max(customHbMin, customHbMax);
-                const val = min + Math.random() * (max - min);
-                calculatedHb = allowDecimal ? val.toFixed(1) : String(Math.round(val));
-            } else {
-                const baseHb = Number(ref.hb) || (y >= 15 ? 13 : 12);
-                if (allowDecimal) {
-                    calculatedHb = (baseHb - 0.4 + Math.random() * 1.2).toFixed(1);
-                } else {
-                    calculatedHb = String(Math.max(11, Math.min(15, baseHb + getOffset(1))));
-                }
+        // AWC-only fields for 5-6 year olds in AWC mode (School mode skips these)
+        if (isAwc) {
+            if (fillHead) {
+                calculatedHead = String(getWhoNormalHeadCircumference(60, gender));
+            }
+            if (fillMuac) {
+                calculatedMuac = String(getWhoNormalMuac());
+            }
+            if (fillBirthWeight && hasValidDob) {
+                const bWeights = ["2.6", "2.7", "2.8", "2.9", "3.0", "3.1"];
+                calculatedBirthWeight = bWeights[Math.floor(Math.random() * bWeights.length)];
             }
         }
 
-        // Vision for School: Default 6/6
+        // Hemoglobin
+        if (fillHb) {
+            const baseHb = Number(ref.hb) || (y >= 15 ? 13 : 12);
+            calculatedHb = computeHbValue(isAwc, baseHb);
+        }
+
+        // Vision: Default 6/6
         if (fillVision) {
             calculatedVisionLeft = defaultVision || "6/6";
             calculatedVisionRight = defaultVision || "6/6";
