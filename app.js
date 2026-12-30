@@ -379,6 +379,21 @@
     let selectedDefectKeys = ["dental", "skin"];
     let randomDefectAssignments = new Map(); // rowIndex -> defectKey
 
+    function isDefectAllowedForStudent(defectKey, st) {
+        if (defectKey === "dental") {
+            const ageInfo = computeStudentAge(st.dob, st.age, st.class);
+            // Do not apply Dental Conditions to children up to 3 years old (<= 36 months)
+            if (ageInfo && ageInfo.totalMonths <= 36) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function getAllowedDefectKeysForStudent(st) {
+        return selectedDefectKeys.filter((k) => isDefectAllowedForStudent(k, st));
+    }
+
     function renderMultiDefectList(filterText = "") {
         if (!multiDefectList) return;
         const term = (filterText || "").trim().toLowerCase();
@@ -391,10 +406,11 @@
                 html += `<div class="multi-select-cat-header">${cat.category}</div>`;
                 matchingItems.forEach((it) => {
                     const isChecked = selectedDefectKeys.includes(it.val);
+                    const ageNote = it.val === "dental" ? ` <span style="font-size:10px; color:#b45309; font-weight:700;">(>3 yrs only)</span>` : "";
                     html += `
                         <label class="multi-select-item ${isChecked ? "selected" : ""}" data-val="${it.val}">
                             <input type="checkbox" value="${it.val}" ${isChecked ? "checked" : ""}>
-                            <span>${it.label}</span>
+                            <span>${it.label}${ageNote}</span>
                         </label>
                     `;
                 });
@@ -432,9 +448,10 @@
         if (selectedDefectChips) {
             selectedDefectChips.innerHTML = selectedDefectKeys.map((k) => {
                 const label = DEFECT_LABELS[k] || k;
+                const ageTag = k === "dental" ? ` <span style="font-size:10px; color:#92400e;">(&gt;3y)</span>` : "";
                 return `
-                    <span class="selected-chip">
-                        <span>${label}</span>
+                    <span class="selected-chip" ${k === "dental" ? 'title="3 years tak ke bachho par apply nahi hoga"' : ""}>
+                        <span>${label}${ageTag}</span>
                         <span class="chip-remove" data-val="${k}" title="Remove">&times;</span>
                     </span>
                 `;
@@ -465,44 +482,67 @@
             return;
         }
 
-        if (defectMaxStudentsHint) {
-            defectMaxStudentsHint.textContent = `/ ${total}`;
-        }
-
-        let targetCount = optDefectCount ? parseInt(optDefectCount.value, 10) : 10;
-        if (isNaN(targetCount) || targetCount < 0) targetCount = 0;
-        if (targetCount > total) targetCount = total;
-
-        if (selectedDefectKeys.length === 0 || targetCount === 0) {
+        if (selectedDefectKeys.length === 0) {
+            if (defectMaxStudentsHint) defectMaxStudentsHint.textContent = `/ ${total}`;
             randomDefectAssignments.clear();
             return;
         }
 
-        if (!forceNew && randomDefectAssignments.size === targetCount) {
+        // Collect only students eligible for at least one selected defect
+        // (e.g. "dental" is excluded for children <= 3 years old)
+        const eligibleIndices = [];
+        for (let i = 0; i < total; i++) {
+            if (getAllowedDefectKeysForStudent(studentRowsData[i]).length > 0) {
+                eligibleIndices.push(i);
+            }
+        }
+
+        if (defectMaxStudentsHint) {
+            defectMaxStudentsHint.textContent = eligibleIndices.length < total
+                ? `/ ${eligibleIndices.length} (>3y)`
+                : `/ ${total}`;
+        }
+
+        let targetCount = optDefectCount ? parseInt(optDefectCount.value, 10) : 10;
+        if (isNaN(targetCount) || targetCount < 0) targetCount = 0;
+        if (targetCount > eligibleIndices.length) targetCount = eligibleIndices.length;
+
+        if (targetCount === 0 || eligibleIndices.length === 0) {
+            randomDefectAssignments.clear();
             return;
+        }
+
+        // Reuse existing assignments only if size matches and every cached assignment is still valid
+        if (!forceNew && randomDefectAssignments.size === targetCount) {
+            let allValid = true;
+            for (const [rIdx, dKey] of randomDefectAssignments.entries()) {
+                const st = studentRowsData.find((s) => s.rowIndex === rIdx);
+                if (!st || !selectedDefectKeys.includes(dKey) || !isDefectAllowedForStudent(dKey, st)) {
+                    allValid = false;
+                    break;
+                }
+            }
+            if (allValid) return;
         }
 
         randomDefectAssignments.clear();
 
-        // Collect available student indices
-        const availableIndices = [];
-        for (let i = 0; i < total; i++) {
-            availableIndices.push(i);
-        }
-
-        // Fisher-Yates shuffle to pick targetCount unique random students
-        for (let i = availableIndices.length - 1; i > 0; i--) {
+        // Fisher-Yates shuffle on eligible student indices to pick targetCount unique random students
+        for (let i = eligibleIndices.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            [availableIndices[i], availableIndices[j]] = [availableIndices[j], availableIndices[i]];
+            [eligibleIndices[i], eligibleIndices[j]] = [eligibleIndices[j], eligibleIndices[i]];
         }
 
-        const chosenIndices = availableIndices.slice(0, targetCount);
+        const chosenIndices = eligibleIndices.slice(0, targetCount);
 
-        // Randomly assign one of the user-selected defects to each picked student
+        // Randomly assign one of the allowed selected defects for each picked student
         chosenIndices.forEach((idx) => {
-            const rowIdx = studentRowsData[idx].rowIndex;
-            const randomDefect = selectedDefectKeys[Math.floor(Math.random() * selectedDefectKeys.length)];
-            randomDefectAssignments.set(rowIdx, randomDefect);
+            const st = studentRowsData[idx];
+            const allowedKeys = getAllowedDefectKeysForStudent(st);
+            if (allowedKeys.length > 0) {
+                const randomDefect = allowedKeys[Math.floor(Math.random() * allowedKeys.length)];
+                randomDefectAssignments.set(st.rowIndex, randomDefect);
+            }
         });
     }
 
@@ -1173,7 +1213,8 @@
                     finalDefectKey = "healthy";
                 } else if (defectMode === "specific") {
                     if (randomDefectAssignments.has(st.rowIndex)) {
-                        finalDefectKey = randomDefectAssignments.get(st.rowIndex);
+                        const assignedDefect = randomDefectAssignments.get(st.rowIndex);
+                        finalDefectKey = isDefectAllowedForStudent(assignedDefect, st) ? assignedDefect : "healthy";
                     } else {
                         finalDefectKey = "healthy";
                     }
@@ -1403,6 +1444,16 @@
                         item.rowIndex--;
                     }
                 });
+
+                // Keep randomDefectAssignments rowIndex keys aligned after deletion
+                if (randomDefectAssignments.size > 0) {
+                    const shiftedAssignments = new Map();
+                    for (const [keyRowIdx, dKey] of randomDefectAssignments.entries()) {
+                        if (keyRowIdx === rIdx) continue;
+                        shiftedAssignments.set(keyRowIdx > rIdx ? keyRowIdx - 1 : keyRowIdx, dKey);
+                    }
+                    randomDefectAssignments = shiftedAssignments;
+                }
 
                 // 4. Re-number S.N. cleanly
                 studentRowsData.forEach((item, idx) => {
