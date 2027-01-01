@@ -345,33 +345,34 @@
   <section class="panel">
     <div class="panel-header">
       <div>
-        <div class="panel-title">1. Upload Filled Print Sheet (PDF or Images)</div>
-        <div class="panel-sub">Extension ke Print / Download PDF se nikali sheet bhar kar ek PDF ya photos upload karein.</div>
+        <div class="panel-title">1. भरी हुई प्रिंट शीट अपलोड करें (PDF या फोटो)</div>
+        <div class="panel-sub">एक्सटेंशन के Print / Download PDF से निकाली गई शीट भरकर यहाँ अपलोड करें।</div>
       </div>
       <div class="toolbar">
-        <label class="inline-lbl" for="sheetModeSelect">Format:</label>
+        <label class="inline-lbl" for="sheetModeSelect">फ़ॉर्मेट:</label>
         <select id="sheetModeSelect">
-          <option value="auto">Auto Detect (School / AWC)</option>
-          <option value="school">School Format</option>
-          <option value="awc">AWC Format</option>
+          <option value="auto">ऑटो डिटेक्ट (School / AWC)</option>
+          <option value="school">School फ़ॉर्मेट</option>
+          <option value="awc">AWC फ़ॉर्मेट</option>
         </select>
-        <button type="button" class="btn btn-primary" id="btnRunScan" disabled>Scan &amp; Extract</button>
+        <button type="button" class="btn btn-primary" id="btnRunScan" disabled>स्कैन करें (Scan &amp; Extract)</button>
       </div>
     </div>
 
     <div class="upload-row">
       <div>
         <div class="upload-box" id="docDropZone">
-          <strong>Click ya Drop karein: Filled PDF (.pdf) ya Images (.jpg, .png)</strong>
-          <small>Single multi-page PDF ya ek saath multiple photos select karein</small>
+          <strong>अपनी स्कैन की हुई पीडीएफ या फोटो यहाँ अपलोड करें</strong>
+          <small>एक मल्टी-पेज PDF (.pdf) या एक साथ कई फोटो (.jpg, .png) चुनें</small>
           <input type="file" id="docFileInput" accept=".pdf,image/*" multiple style="display:none;">
         </div>
         <div class="file-note" id="docFileList"></div>
       </div>
       <div>
-        <div class="upload-box" id="baseExcelDropZone" style="padding:18px 12px;">
-          <strong>Optional: Exported Portal Excel (.xlsx)</strong>
-          <small>DOB, Class, Mobile merge karne ke liye (zaroori nahi hai)</small>
+        <div class="upload-box" id="baseExcelDropZone" style="padding:18px 12px; background:#f8fafc; border-color:#cbd5e1;">
+          <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:3px;">वैकल्पिक (Optional)</div>
+          <strong>पोर्टल से एक्सपोर्ट की हुई एक्सेल फाइल अपलोड करें</strong>
+          <small>जरूरी नहीं है — केवल DOB, Class व Mobile जोड़ने के लिए (.xlsx)</small>
           <input type="file" id="baseExcelInput" accept=".xlsx,.xls" style="display:none;">
         </div>
         <div class="file-note" id="baseExcelInfo"></div>
