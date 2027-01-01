@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RBSK Field Sheet Scanner (PDF / Images → Extension Excel)</title>
+  <script src="xlsx.full.min.js"></script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
+    }
+  </script>
+  <script src="jszip.min.js"></script>
+  <script>
+    if (typeof JSZip === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"><\/script>');
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #e6f4f1;
+      --accent: #0284c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --radius: 12px;
+      --shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+    .shell { max-width: 1380px; margin: 0 auto; padding: 16px 18px; }
+    .top-nav {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px;
+      border-radius: 999px; font-size: 12.5px; font-weight: 700; text-decoration: none;
+      color: #0f172a; background: #fff; border: 1px solid var(--border);
+    }
+    .nav-pill:hover, .nav-pill.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+    .hero {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 60%, #0284c7 100%);
+      color: #fff; border-radius: var(--radius); padding: 18px 22px; margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 { font-size: clamp(19px, 2.2vw, 24px); font-weight: 800; margin-bottom: 5px; }
+    .hero p { font-size: 13px; opacity: 0.95; max-width: 960px; }
+    .card {
+      background: var(--card); border: 1px solid #e2e8f0; border-radius: var(--radius);
+      padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;
+    }
+    .card-title { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800;
+    }
+    .upload-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    @media (max-width: 860px) { .upload-grid { grid-template-columns: 1fr; } }
+    .dropzone {
+      border: 2px dashed #94a3b8; border-radius: 12px; padding: 24px 16px; text-align: center;
+      background: #f8fafc; cursor: pointer; transition: all 0.15s;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--primary); background: #f0fdfa; }
+    .dropzone strong { display: block; font-size: 14px; margin-bottom: 4px; color: #0f172a; }
+    .dropzone span { font-size: 12px; color: var(--muted); }
+    .controls-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px;
+    }
+    .field-grp { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+    select, input[type="text"], input[type="number"] {
+      border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; font-size: 12.5px; background: #fff;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
+      border: none; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover:not(:disabled) { background: #0369a1; }
+    .btn-ghost { background: #f1f5f9; color: #0f172a; border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled) { background: #e2e8f0; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 4px 8px; font-size: 11.5px; }
+    .status-bar {
+      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      display: none; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+    }
+    .status-bar.ok { display: block; background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .status-bar.warn { display: block; background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .status-bar.err { display: block; background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+    .progress-wrap {
+      margin-top: 8px; width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: none;
+    }
+    .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s; }
+    .thumbs-strip {
+      display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px; margin-top: 10px;
+    }
+    .thumb-card {
+      flex: 0 0 auto; width: 130px; border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px; background: #fff; text-align: center; font-size: 11px;
+    }
+    .thumb-card canvas, .thumb-card img { width: 100%; height: 82px; object-fit: cover; border-radius: 4px; background: #f8fafc; }
+    .table-wrap {
+      overflow-x: auto; max-height: 540px; border: 1px solid var(--border); border-radius: 10px;
+    }
+    table.verify-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1120px; }
+    .verify-table thead th {
+      position: sticky; top: 0; z-index: 3; background: var(--primary-light); color: #111827;
+      font-weight: 700; padding: 7px 6px; border: 1px solid #b2dfdb; text-align: center; white-space: nowrap;
+    }
+    .verify-table tbody td {
+      border: 1px solid #e2e8f0; padding: 4px; vertical-align: middle; background: #fff;
+    }
+    .verify-table tbody tr:hover td { background: #f8fafc; }
+    .verify-table tbody tr.active-row td { background: #f0fdfa; }
+    .cell-inp {
+      width: 100%; border: 1px solid #e2e8f0; border-radius: 5px; padding: 4px 5px; font-size: 12px;
+    }
+    .cell-inp:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .row-preview-box {
+      display: none; margin-bottom: 10px; padding: 8px 10px; background: #f8fafc;
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    .row-preview-box img { max-width: 100%; max-height: 90px; border: 1px solid #cbd5e1; border-radius: 4px; display: block; margin-top: 5px; }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <nav class="top-nav">
+    <div style="font-size:12.5px;font-weight:700;color:#0f766e;">
+      🛡️ 100% Client-Side • PDF / Image Field Sheet Scanner
+    </div>
+    <div class="nav-links">
+      <a href="index.html" class="nav-pill">📊 Auto-Filler (index.html)</a>
+      <a href="scan.html" class="nav-pill">🖨️ A4 OMR Print &amp; Scan (scan.html)</a>
+      <a href="field-scan.html" class="nav-pill active">📄 PDF / Photo Field Scanner</a>
+      <a href="formatabha.html" class="nav-pill">🆔 ABHA Formatter</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <h1>RBSK Field Sheet Scanner (PDF / Photos → Extension Ready Excel)</h1>
+    <p>
+      Extension ke <strong>Print / Download PDF</strong> button se nikali hui sheet ko haath se bharne ke baad,
+      <strong>ek PDF file</strong> ya <strong>multiple Photos (.jpg/.png)</strong> yahan upload karein.
+      System automatic table scan karke <strong>Weight, Height, BP, Vision, Hb, Head/MUAC, Defect</strong> read karega aur
+      seedha <strong>Feed-compatible .xlsx</strong> bana dega.
+    </p>
+  </header>
+
+  <!-- STEP 1: UPLOAD -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step-num">1</span> Upload Filled Field Sheet (Single PDF or Multiple Images)</div>
+      <div class="controls-row" style="margin-top:0;">
+        <div class="field-grp">
+          <label for="sheetModeSelect">Format:</label>
+          <select id="sheetModeSelect">
+            <option value="auto">Auto Detect (School / AWC)</option>
+            <option value="school">School Format</option>
+            <option value="awc">AWC Format</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnRunScan" disabled>🔍 Scan &amp; Extract Data</button>
+      </div>
+    </div>
+
+    <div class="upload-grid">
+      <div>
+        <div class="dropzone" id="docDropZone">
+          <strong>📄 Yahan Filled PDF (.pdf) ya Photos (.jpg, .png) drop karein / click karein</strong>
+          <span>Single multi-page PDF ya ek saath kai images select kar sakte hain</span>
+          <input type="file" id="docFileInput" accept=".pdf,image/*" multiple style="display:none;">
+        </div>
+        <div id="docFileList" style="font-size:12px;color:#334155;margin-top:6px;font-weight:600;"></div>
+      </div>
+
+      <div>
+        <div class="dropzone" id="baseExcelDropZone" style="padding:18px 14px;">
+          <strong>📊 Optional: Portal Exported .xlsx (DOB/Class/Mobile ke liye)</strong>
+          <span>Agar aapke paas Exported Excel hai to yahan attach karein — zaroori nahi hai</span>
+          <input type="file" id="baseExcelInput" accept=".xlsx,.xls" style="display:none;">
+        </div>
+        <div id="baseExcelInfo" style="font-size:12px;color:#0f766e;margin-top:6px;font-weight:600;"></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap" id="scanProgressWrap"><div class="progress-fill" id="scanProgressFill"></div></div>
+    <div class="status-bar" id="scanStatusBar"></div>
+    <div class="thumbs-strip" id="thumbsStrip"></div>
+  </section>
+
+  <!-- STEP 2: VERIFY & EXPORT -->
+  <section class="card" id="verifySection" style="display:none;">
+    <div class="card-head">
+      <div class="card-title"><span class="step-num">2</span> Verify Extracted Data &amp; Download Extension Excel</div>
+      <div class="controls-row" style="margin-top:0;">
+        <button type="button" class="btn btn-ghost" id="btnMarkEmptyHealthy">✓ Blank Defect = Healthy</button>
+        <button type="button" class="btn btn-ghost" id="btnAddRow">+ Add Row</button>
+        <button type="button" class="btn btn-accent" id="btnDownloadExtExcel">📥 Download Working Excel (.xlsx)</button>
+      </div>
+    </div>
+
+    <div class="row-preview-box" id="rowPreviewBox">
+      <div style="font-size:12px;font-weight:700;color:#0f766e;" id="rowPreviewLabel">Selected Row Image Strip:</div>
+      <img id="rowPreviewImg" alt="Row crop preview">
+    </div>
+
+    <div class="table-wrap">
+      <table class="verify-table" id="verifyTable">
+        <thead id="verifyThead"></thead>
+        <tbody id="verifyTbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  if (typeof pdfjsLib !== "undefined") {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  const DEFECT_OPTIONS = [
+    "Healthy",
+    "1. Neural Tube Defect", "2. Down's Syndrome", "3. Cleft Lip & Palate / Cleft palate alone",
+    "4. Talipes (Club Foot)", "5. Developmental Dysplasia of the Hip", "6. Congenital Cataract",
+    "7. Congenital Deafness", "8. Congenital Heart Diseases", "9. Retinopathy of Prematurity",
+    "10. Anaemia especially severe anaemia", "11. Vitamin A Deficiency (Bitot spot)",
+    "12. Vitamin D Deficiency, (Rickets)", "13. Severe Acute Malnutrition(SAM)", "14. Goiter",
+    "15. Skin Conditions (Scabies, fungal infection and Eczema)", "16. Otitis Media",
+    "17. Rheumatic Heart Disease", "18. Reactive airway disease", "19. Dental Conditions",
+    "20. Convulsive Disorders", "21. Vision Impairment", "22. Hearing Impairment",
+    "23. Neuro-motor Impairment", "24. Motor delay", "25. Cognitive delay",
+    "26. Language delay", "27. Behaviour disorder (Autism)", "28. Learning Disorder",
+    "29. Attention Deficit Hyperactivity Disorder", "30. Congenital Hypothyroidism",
+    "31. Sickle cell anaemia", "32. Beta thalassemia", "33. Childhood Leprosy",
+    "34. Childhood Tuberculosis", "35. Adolescent Specific Issues", "36. Menstrual Disorders",
+    "37. Urinary Tract Infections (UTIs)", "38. Sexually Transmitted Infections (STIs)",
+    "39. Depression / Anxiety", "40. Substance Abuse", "41. Pre-eclampsia / Eclampsia",
+    "42. Gestational Diabetes", "43. Congenital Rubella Syndrome", "44. Congenital Syphilis",
+    "45. Congenital Toxoplasmosis", "46. Congenital Cytomegalovirus", "47. Congenital Herpes",
+    "48. Severe Dehydration", "49. Sepsis", "50. Pneumonia", "51. Diarrhoea", "52. Malaria",
+    "53. Dengue", "54. Chikungunya", "55. Measles", "56. Acute Encephalitis Syndrome (AES)",
+    "57. Japanese Encephalitis (JE)", "58. Kala-azar", "59. Filariasis"
+  ];
+
+  const VISION_OPTIONS = ["", "6/6", "6/9", "6/12", "6/18", "6/24", "6/36", "6/60", "No vision"];
+  const FACILITY_OPTIONS = ["", "Block Level Facility", "AFHC", "DEIC", "District Level Facility", "Leprosy Centers", "NRC", "SNCU", "TB Centres"];
+
+  const SCHOOL_PCTS = [3, 8.5, 11, 6.5, 4.5, 9.5, 9.5, 4.5, 5, 3.2, 3.2, 4.2, 4.2, 3.7, 19.5];
+  const AWC_PCTS = [3.5, 9, 12, 7, 5, 10.5, 10.5, 5.5, 6, 5.5, 5.5, 20];
+
+  let uploadedFiles = [];
+  let baseStudentsMap = new Map(); // key -> { dob, className, mobile, address, birthWeight }
+  let detectedIsAwc = false;
+  let extractedRows = [];
+  let pageCanvases = [];
+
+  const docDropZone = document.getElementById("docDropZone");
+  const docFileInput = document.getElementById("docFileInput");
+  const docFileList = document.getElementById("docFileList");
+  const baseExcelDropZone = document.getElementById("baseExcelDropZone");
+  const baseExcelInput = document.getElementById("baseExcelInput");
+  const baseExcelInfo = document.getElementById("baseExcelInfo");
+  const btnRunScan = document.getElementById("btnRunScan");
+  const sheetModeSelect = document.getElementById("sheetModeSelect");
+  const scanProgressWrap = document.getElementById("scanProgressWrap");
+  const scanProgressFill = document.getElementById("scanProgressFill");
+  const scanStatusBar = document.getElementById("scanStatusBar");
+  const thumbsStrip = document.getElementById("thumbsStrip");
+  const verifySection = document.getElementById("verifySection");
+  const verifyThead = document.getElementById("verifyThead");
+  const verifyTbody = document.getElementById("verifyTbody");
+  const rowPreviewBox = document.getElementById("rowPreviewBox");
+  const rowPreviewImg = document.getElementById("rowPreviewImg");
+  const rowPreviewLabel = document.getElementById("rowPreviewLabel");
+
+  function setStatus(msg, type) {
+    scanStatusBar.textContent = msg;
+    scanStatusBar.className = "status-bar " + (type || "");
+  }
+
+  function setProgress(pct) {
+    scanProgressWrap.style.display = "block";
+    scanProgressFill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  }
+
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  // Dropzone wiring
+  docDropZone.addEventListener("click", () => docFileInput.click());
+  docDropZone.addEventListener("dragover", (e) => { e.preventDefault(); docDropZone.classList.add("drag"); });
+  docDropZone.addEventListener("dragleave", () => docDropZone.classList.remove("drag"));
+  docDropZone.addEventListener("drop", (e) => {
+    e.preventDefault(); docDropZone.classList.remove("drag");
+    handleDocFiles(e.dataTransfer.files);
+  });
+  docFileInput.addEventListener("change", (e) => handleDocFiles(e.target.files));
+
+  baseExcelDropZone.addEventListener("click", () => baseExcelInput.click());
+  baseExcelInput.addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) handleBaseExcel(e.target.files[0]);
+  });
+
+  function handleDocFiles(fileList) {
+    const arr = Array.from(fileList || []).filter(f => f.type === "application/pdf" || /\.pdf$/i.test(f.name) || f.type.startsWith("image/"));
+    if (!arr.length) {
+      setStatus("Kripya sirf PDF (.pdf) ya Images (.jpg, .png) select karein.", "err");
+      return;
+    }
+    uploadedFiles = arr;
+    docFileList.textContent = arr.length === 1
+      ? `Selected: ${arr[0].name} (${(arr[0].size / 1024).toFixed(0)} KB)`
+      : `Selected: ${arr.length} files (${arr.map(f => f.name).slice(0, 3).join(", ")}${arr.length > 3 ? "..." : ""})`;
+    btnRunScan.disabled = false;
+    setStatus("Files ready. 'Scan & Extract Data' button dabayein.", "ok");
+  }
+
+  async function handleBaseExcel(file) {
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(new Uint8Array(buf), { type: "array", cellDates: true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const grid = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      let hIdx = 0;
+      for (let r = 0; r < Math.min(5, grid.length); r++) {
+        const line = grid[r].map(c => String(c || "").toLowerCase()).join("|");
+        if (line.includes("name") && (line.includes("sn") || line.includes("pen") || line.includes("child id"))) {
+          hIdx = r; break;
+        }
+      }
+      const headers = grid[hIdx].map(c => String(c || "").trim().toLowerCase());
+      const findCol = (patterns) => headers.findIndex(h => patterns.some(p => h.includes(p)));
+      const cId = findCol(["child id", "pen id"]);
+      const cName = findCol(["name"]);
+      const cDob = findCol(["dob"]);
+      const cClass = findCol(["class"]);
+      const cMob = findCol(["mobile"]);
+      const cAddr = findCol(["address"]);
+      const cBw = findCol(["birth weight"]);
+
+      baseStudentsMap.clear();
+      for (let r = hIdx + 1; r < grid.length; r++) {
+        const row = grid[r];
+        const idVal = cId >= 0 ? String(row[cId] || "").trim() : "";
+        const nmVal = cName >= 0 ? String(row[cName] || "").trim().toLowerCase() : "";
+        const extra = {
+          dob: cDob >= 0 ? String(row[cDob] || "").trim() : "",
+          className: cClass >= 0 ? String(row[cClass] || "").trim() : "",
+          mobile: cMob >= 0 ? String(row[cMob] || "").trim() : "",
+          address: cAddr >= 0 ? String(row[cAddr] || "").trim() : "",
+          birthWeight: cBw >= 0 ? String(row[cBw] || "").trim() : ""
+        };
+        if (idVal) baseStudentsMap.set("id:" + idVal, extra);
+        if (nmVal) baseStudentsMap.set("nm:" + nmVal, extra);
+      }
+      baseExcelInfo.textContent = `✓ Base Excel linked: ${baseStudentsMap.size} lookups (${file.name})`;
+    } catch (err) {
+      baseExcelInfo.textContent = "Excel read error: " + err.message;
+    }
+  }
+
+  // Image/Grid Detection Helpers
+  function getCanvasRowDarkCounts(ctx, w, y0, y1, x0, x1) {
+    const imgData = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+    const rw = x1 - x0;
+    const rh = y1 - y0;
+    const counts = new Float32Array(rh);
+    for (let y = 0; y < rh; y++) {
+      let dark = 0;
+      const off = y * rw * 4;
+      for (let x = 0; x < rw; x++) {
+        const i = off + x * 4;
+        const lum = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+        if (lum < 165) dark++;
+      }
+      counts[y] = dark / rw;
+    }
+    return counts;
+  }
+
+  function detectHorizontalGridLines(canvas) {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const w = canvas.width;
+    const h = canvas.height;
+    const x0 = Math.floor(w * 0.03);
+    const x1 = Math.floor(w * 0.97);
+    const counts = getCanvasRowDarkCounts(ctx, w, 0, h, x0, x1);
+
+    const lines = [];
+    let inBand = false;
+    let bandStart = 0;
+    for (let y = 0; y < h; y++) {
+      if (counts[y] > 0.42) {
+        if (!inBand) { inBand = true; bandStart = y; }
+      } else if (inBand) {
+        const center = Math.round((bandStart + y - 1) / 2);
+        if (!lines.length || (center - lines[lines.length - 1]) > 14) {
+          lines.push(center);
+        }
+        inBand = false;
+      }
+    }
+    return lines;
+  }
+
+  function detectTableLeftRight(canvas, yTop, yBot) {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const w = canvas.width;
+    const rh = Math.max(10, yBot - yTop);
+    const imgData = ctx.getImageData(0, yTop, w, rh).data;
+    let leftX = Math.floor(w * 0.025);
+    let rightX = Math.floor(w * 0.975);
+    for (let x = 0; x < Math.floor(w * 0.18); x++) {
+      let dark = 0;
+      for (let y = 0; y < rh; y += 2) {
+        const i = (y * w + x) * 4;
+        if ((0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2]) < 165) dark++;
+      }
+      if (dark / (rh / 2) > 0.45) { leftX = x; break; }
+    }
+    for (let x = w - 1; x > Math.floor(w * 0.82); x--) {
+      let dark = 0;
+      for (let y = 0; y < rh; y += 2) {
+        const i = (y * w + x) * 4;
+        if ((0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2]) < 165) dark++;
+      }
+      if (dark / (rh / 2) > 0.45) { rightX = x; break; }
+    }
+    return { leftX, rightX };
+  }
+
+  function hasCellInk(canvas, x, y, w, h) {
+    const padX = Math.max(3, Math.floor(w * 0.08));
+    const padY = Math.max(3, Math.floor(h * 0.14));
+    const cx = Math.max(0, Math.floor(x + padX));
+    const cy = Math.max(0, Math.floor(y + padY));
+    const cw = Math.max(2, Math.floor(w - padX * 2));
+    const ch = Math.max(2, Math.floor(h - padY * 2));
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const data = ctx.getImageData(cx, cy, cw, ch).data;
+    let dark = 0;
+    const total = cw * ch;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      if (lum < 175) dark++;
+    }
+    return (dark / total) > 0.008;
+  }
+
+  function cropCellToCanvas(srcCanvas, x, y, w, h, upscale = 2) {
+    const padX = Math.max(2, Math.floor(w * 0.04));
+    const padY = Math.max(2, Math.floor(h * 0.08));
+    const sx = Math.max(0, Math.floor(x + padX));
+    const sy = Math.max(0, Math.floor(y + padY));
+    const sw = Math.max(4, Math.floor(w - padX * 2));
+    const sh = Math.max(4, Math.floor(h - padY * 2));
+
+    const out = document.createElement("canvas");
+    out.width = sw * upscale;
+    out.height = sh * upscale;
+    const octx = out.getContext("2d");
+    octx.fillStyle = "#ffffff";
+    octx.fillRect(0, 0, out.width, out.height);
+    octx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
+
+    // High-contrast grayscale for clean OCR
+    const img = octx.getImageData(0, 0, out.width, out.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const v = g < 185 ? Math.max(0, g * 0.55) : 255;
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+    octx.putImageData(img, 0, 0);
+    return out;
+  }
+
+  function cropRowDataUrl(srcCanvas, leftX, rightX, y0, y1) {
+    const w = Math.max(20, rightX - leftX);
+    const h = Math.max(10, y1 - y0);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d").drawImage(srcCanvas, leftX, y0, w, h, 0, 0, w, h);
+    return c.toDataURL("image/jpeg", 0.8);
+  }
+
+  // Value Normalizers
+  function cleanNumeric(str, allowDecimal = true) {
+    const raw = String(str || "").replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/[Ss]/g, "5").replace(/,/g, ".").trim();
+    const m = raw.match(allowDecimal ? /\d+(?:\.\d+)?/ : /\d+/);
+    return m ? m[0] : "";
+  }
+
+  function cleanVision(str) {
+    const raw = String(str || "").toLowerCase().replace(/\s+/g, "").trim();
+    if (!raw) return "";
+    if (raw.includes("no")) return "No vision";
+    for (const v of ["6/60", "6/36", "6/24", "6/18", "6/12", "6/9", "6/6"]) {
+      if (raw.includes(v) || raw.includes(v.replace("/", ""))) return v;
+    }
+    return "";
+  }
+
+  function matchDefectName(str) {
+    const raw = String(str || "").replace(/\s+/g, " ").trim();
+    if (!raw) return { defect: "", otherDefect: "" };
+    const low = raw.toLowerCase();
+    if (low === "ok" || low === "normal" || low.includes("healthy") || low === "nil" || low === "none") {
+      return { defect: "Healthy", otherDefect: "" };
+    }
+    const numM = low.match(/^(\d{1,2})\b/);
+    if (numM) {
+      const prefix = numM[1] + ".";
+      const hit = DEFECT_OPTIONS.find(d => d.startsWith(prefix));
+      if (hit) return { defect: hit, otherDefect: "" };
+    }
+    const words = low.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3);
+    let best = ""; let bestScore = 0;
+    for (const d of DEFECT_OPTIONS) {
+      const dl = d.toLowerCase();
+      let score = 0;
+      for (const w of words) if (dl.includes(w)) score++;
+      if (score > bestScore) { bestScore = score; best = d; }
+    }
+    if (bestScore >= 1) return { defect: best, otherDefect: "" };
+    return { defect: "", otherDefect: raw };
+  }
+
+  async function renderUploadedToCanvases() {
+    pageCanvases = [];
+    thumbsStrip.innerHTML = "";
+
+    for (const file of uploadedFiles) {
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+        if (typeof pdfjsLib === "undefined") throw new Error("PDF.js load nahi hua. Internet check karein.");
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const vp = page.getViewport({ scale: 2.2 });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.floor(vp.width);
+          canvas.height = Math.floor(vp.height);
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+
+          let textItems = [];
+          try {
+            const tc = await page.getTextContent();
+            textItems = (tc.items || []).map(it => {
+              const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+              return { str: (it.str || "").trim(), x: tx[4], y: tx[5] };
+            }).filter(it => it.str);
+          } catch (_) {}
+
+          pageCanvases.push({ canvas, label: `${file.name} (P${p})`, textItems });
+        }
+      } else {
+        const imgUrl = URL.createObjectURL(file);
+        const img = await new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = rej;
+          im.src = imgUrl;
+        });
+        const canvas = document.createElement("canvas");
+        const scale = img.width < 1600 ? Math.min(2, 1800 / img.width) : 1;
+        canvas.width = Math.floor(img.width * scale);
+        canvas.height = Math.floor(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(imgUrl);
+        pageCanvases.push({ canvas, label: file.name, textItems: [] });
+      }
+    }
+
+    pageCanvases.forEach((p, idx) => {
+      const card = document.createElement("div");
+      card.className = "thumb-card";
+      const thumb = document.createElement("canvas");
+      thumb.width = 130; thumb.height = 82;
+      thumb.getContext("2d").drawImage(p.canvas, 0, 0, 130, 82);
+      const lbl = document.createElement("div");
+      lbl.textContent = `Page ${idx + 1}: ${p.label}`;
+      lbl.style.marginTop = "3px";
+      card.appendChild(thumb);
+      card.appendChild(lbl);
+      thumbsStrip.appendChild(card);
+    });
+  }
+
+  btnRunScan.addEventListener("click", async () => {
+    if (!uploadedFiles.length) return;
+    btnRunScan.disabled = true;
+    extractedRows = [];
+    setProgress(5);
+    setStatus("Pages load aur render kiye ja rahe hain...", "warn");
+
+    let worker = null;
+    try {
+      await renderUploadedToCanvases();
+      if (!pageCanvases.length) throw new Error("Koi readable page ya image nahi mili.");
+
+      setStatus("OCR Engine initialize ho raha hai (pehli baar ~10 sec lag sakte hain)...", "warn");
+      setProgress(15);
+
+      if (typeof Tesseract === "undefined") throw new Error("Tesseract OCR load nahi hua. Internet check karein.");
+      worker = await Tesseract.createWorker("eng");
+
+      // Detect School vs AWC
+      const modeVal = sheetModeSelect.value;
+      if (modeVal === "awc") detectedIsAwc = true;
+      else if (modeVal === "school") detectedIsAwc = false;
+      else {
+        const p0 = pageCanvases[0];
+        let headerText = p0.textItems.map(t => t.str).join(" ").toLowerCase();
+        if (!headerText) {
+          const topCrop = cropCellToCanvas(p0.canvas, 0, 0, p0.canvas.width, Math.floor(p0.canvas.height * 0.25), 1);
+          const res = await worker.recognize(topCrop);
+          headerText = (res.data.text || "").toLowerCase();
+        }
+        detectedIsAwc = headerText.includes("head cur") || headerText.includes("muac") || headerText.includes("(awc)");
+      }
+
+      const pcts = detectedIsAwc ? AWC_PCTS : SCHOOL_PCTS;
+      const totalPages = pageCanvases.length;
+
+      for (let pi = 0; pi < totalPages; pi++) {
+        const pObj = pageCanvases[pi];
+        const canvas = pObj.canvas;
+        const hLines = detectHorizontalGridLines(canvas);
+
+        if (hLines.length < 3) {
+          setStatus(`Page ${pi + 1} me table grid clear nahi mila — skipped.`, "warn");
+          continue;
+        }
+
+        const { leftX, rightX } = detectTableLeftRight(canvas, hLines[0], hLines[hLines.length - 1]);
+        const tableW = rightX - leftX;
+        const colBounds = [];
+        let cx = leftX;
+        for (const pct of pcts) {
+          const cw = (tableW * pct) / 100;
+          colBounds.push({ x: cx, w: cw });
+          cx += cw;
+        }
+
+        // Row 0..1 is header, data rows start after header band (hLines[1] -> hLines[2] etc.)
+        const dataRowCount = hLines.length - 2;
+        for (let ri = 1; ri < hLines.length - 1; ri++) {
+          const y0 = hLines[ri];
+          const y1 = hLines[ri + 1];
+          const rh = y1 - y0;
+          if (rh < 14) continue;
+
+          const rowPct = ((pi + (ri / Math.max(1, dataRowCount))) / totalPages) * 80 + 18;
+          setProgress(rowPct);
+          setStatus(`Scanning Page ${pi + 1}/${totalPages} — Row ${ri}...`, "warn");
+
+          const getPdfTextInCell = (colIdx) => {
+            if (!pObj.textItems || !pObj.textItems.length) return "";
+            const cb = colBounds[colIdx];
+            const hits = pObj.textItems.filter(t => t.x >= cb.x - 4 && t.x <= cb.x + cb.w + 4 && t.y >= y0 - 2 && t.y <= y1 + 4);
+            return hits.map(h => h.str).join(" ").trim();
+          };
+
+          const ocrCell = async (colIdx, whitelist = "") => {
+            const cb = colBounds[colIdx];
+            if (!hasCellInk(canvas, cb.x, y0, cb.w, rh)) return "";
+            const cellCanvas = cropCellToCanvas(canvas, cb.x, y0, cb.w, rh, 2);
+            await worker.setParameters({ tessedit_char_whitelist: whitelist, tessedit_pageseg_mode: "7" });
+            const { data } = await worker.recognize(cellCanvas);
+            return (data.text || "").replace(/\s+/g, " ").trim();
+          };
+
+          const snRaw = getPdfTextInCell(0) || await ocrCell(0, "0123456789");
+          const idRaw = getPdfTextInCell(1) || await ocrCell(1, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-");
+          const nameRaw = getPdfTextInCell(2) || await ocrCell(2, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .");
+          const ageRaw = getPdfTextInCell(3) || await ocrCell(3, "0123456789yearsmonthYEARSMONTH ");
+          const genderRaw = getPdfTextInCell(4) || await ocrCell(4, "MaleFemaleOthermalefemale");
+          const motherRaw = getPdfTextInCell(5) || await ocrCell(5, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .");
+          const fatherRaw = getPdfTextInCell(6) || await ocrCell(6, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .");
+
+          if (!snRaw && !idRaw && !nameRaw) continue;
+
+          const wtRaw = await ocrCell(7, "0123456789.");
+          const htRaw = await ocrCell(8, "0123456789.");
+
+          let rowObj = {
+            sn: cleanNumeric(snRaw, false) || String(extractedRows.length + 1),
+            penId: idRaw,
+            name: nameRaw,
+            age: ageRaw,
+            gender: /f/i.test(genderRaw) ? "Female" : (/m/i.test(genderRaw) ? "Male" : genderRaw),
+            motherName: motherRaw,
+            fatherName: fatherRaw,
+            weight: cleanNumeric(wtRaw, true),
+            height: cleanNumeric(htRaw, true),
+            high: "", low: "", bp: "", visionLeft: "", visionRight: "", hb: "",
+            head: "", muac: "",
+            defect: "", secondDefect: "", otherDefectName: "", facility: "",
+            previewUrl: cropRowDataUrl(canvas, leftX, rightX, y0, y1)
+          };
+
+          if (detectedIsAwc) {
+            rowObj.head = cleanNumeric(await ocrCell(9, "0123456789."), true);
+            rowObj.muac = cleanNumeric(await ocrCell(10, "0123456789."), true);
+            const defTxt = await ocrCell(11, "");
+            const mDef = matchDefectName(defTxt);
+            rowObj.defect = mDef.defect;
+            rowObj.otherDefectName = mDef.otherDefect;
+          } else {
+            rowObj.high = cleanNumeric(await ocrCell(9, "0123456789"), false);
+            rowObj.low = cleanNumeric(await ocrCell(10, "0123456789"), false);
+            if (rowObj.high && rowObj.low) rowObj.bp = `${rowObj.high}/${rowObj.low}`;
+            rowObj.visionLeft = cleanVision(await ocrCell(11, "0123456789/Novis "));
+            rowObj.visionRight = cleanVision(await ocrCell(12, "0123456789/Novis "));
+            rowObj.hb = cleanNumeric(await ocrCell(13, "0123456789."), true);
+            const defTxt = await ocrCell(14, "");
+            const mDef = matchDefectName(defTxt);
+            rowObj.defect = mDef.defect;
+            rowObj.otherDefectName = mDef.otherDefect;
+          }
+
+          if (rowObj.defect && rowObj.defect !== "Healthy") {
+            rowObj.facility = "Block Level Facility";
+          }
+
+          // Merge optional base Excel metadata
+          const extra = baseStudentsMap.get("id:" + rowObj.penId) || baseStudentsMap.get("nm:" + rowObj.name.toLowerCase()) || {};
+          rowObj.dob = extra.dob || "";
+          rowObj.className = extra.className || "";
+          rowObj.mobile = extra.mobile || "";
+          rowObj.address = extra.address || "";
+          rowObj.birthWeight = extra.birthWeight || "";
+
+          extractedRows.push(rowObj);
+        }
+      }
+
+      setProgress(100);
+      renderVerifyTable();
+      verifySection.style.display = "block";
+      setStatus(`✓ Scan complete! ${extractedRows.length} students extract kiye gaye (${detectedIsAwc ? "AWC" : "School"} mode). Verify karke Excel download karein.`, "ok");
+    } catch (err) {
+      console.error(err);
+      setStatus("Scan error: " + err.message, "err");
+    } finally {
+      if (worker) { try { await worker.terminate(); } catch (_) {} }
+      btnRunScan.disabled = false;
+    }
+  });
+
+  function renderVerifyTable() {
+    const commonCols = `
+      <th>SN</th><th>Child ID / PEN ID</th><th>Name</th><th>Age</th><th>Gender</th>
+      <th>Mother's Name</th><th>Father's Name</th><th>Weight (kg)</th><th>Height (cm)</th>
+    `;
+    const modeCols = detectedIsAwc
+      ? `<th>Head Cur</th><th>MUAC</th>`
+      : `<th>High</th><th>Low</th><th>BP</th><th>Vision L</th><th>Vision R</th><th>HB</th>`;
+    verifyThead.innerHTML = `<tr>${commonCols}${modeCols}<th>Defect Name</th><th>Other Defect</th><th>Referred Facility</th><th>Del</th></tr>`;
+
+    verifyTbody.innerHTML = "";
+    extractedRows.forEach((r, idx) => {
+      const tr = document.createElement("tr");
+      tr.addEventListener("click", () => {
+        verifyTbody.querySelectorAll("tr").forEach(x => x.classList.remove("active-row"));
+        tr.classList.add("active-row");
+        if (r.previewUrl) {
+          rowPreviewBox.style.display = "block";
+          rowPreviewLabel.textContent = `Row ${idx + 1} (${r.name || "Student"}) — Scanned Image Strip:`;
+          rowPreviewImg.src = r.previewUrl;
+        }
+      });
+
+      const mkInput = (field, w = "85px") =>
+        `<td><input class="cell-inp" style="min-width:${w};" data-idx="${idx}" data-field="${field}" value="${escHtml(r[field] || "")}"></td>`;
+
+      const mkSelect = (field, opts, w = "110px") => {
+        const optsHtml = opts.map(o => `<option value="${escHtml(o)}" ${r[field] === o ? "selected" : ""}>${escHtml(o || "-- Select --")}</option>`).join("");
+        return `<td><select class="cell-inp" style="min-width:${w};" data-idx="${idx}" data-field="${field}">${optsHtml}</select></td>`;
+      };
+
+      const modeCells = detectedIsAwc
+        ? mkInput("head", "60px") + mkInput("muac", "60px")
+        : mkInput("high", "52px") + mkInput("low", "52px") + mkInput("bp", "68px") +
+          mkSelect("visionLeft", VISION_OPTIONS, "76px") + mkSelect("visionRight", VISION_OPTIONS, "76px") + mkInput("hb", "52px");
+
+      tr.innerHTML =
+        mkInput("sn", "42px") + mkInput("penId", "95px") + mkInput("name", "130px") +
+        mkInput("age", "95px") + mkInput("gender", "65px") + mkInput("motherName", "110px") +
+        mkInput("fatherName", "110px") + mkInput("weight", "60px") + mkInput("height", "60px") +
+        modeCells +
+        mkSelect("defect", ["", ...DEFECT_OPTIONS], "180px") +
+        mkInput("otherDefectName", "110px") +
+        mkSelect("facility", FACILITY_OPTIONS, "130px") +
+        `<td><button type="button" class="btn btn-danger" data-del="${idx}">✕</button></td>`;
+
+      verifyTbody.appendChild(tr);
+    });
+
+    verifyTbody.querySelectorAll("input, select").forEach(el => {
+      el.addEventListener("change", (e) => {
+        const idx = parseInt(e.target.getAttribute("data-idx"), 10);
+        const f = e.target.getAttribute("data-field");
+        extractedRows[idx][f] = e.target.value;
+        if (f === "high" || f === "low") {
+          const hi = extractedRows[idx].high;
+          const lo = extractedRows[idx].low;
+          extractedRows[idx].bp = (hi && lo) ? `${hi}/${lo}` : "";
+          const bpInp = verifyTbody.querySelector(`input[data-idx="${idx}"][data-field="bp"]`);
+          if (bpInp) bpInp.value = extractedRows[idx].bp;
+        }
+        if (f === "defect" && e.target.value && e.target.value !== "Healthy" && !extractedRows[idx].facility) {
+          extractedRows[idx].facility = "Block Level Facility";
+          const facSel = verifyTbody.querySelector(`select[data-idx="${idx}"][data-field="facility"]`);
+          if (facSel) facSel.value = "Block Level Facility";
+        }
+      });
+    });
+
+    verifyTbody.querySelectorAll("button[data-del]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const idx = parseInt(btn.getAttribute("data-del"), 10);
+        extractedRows.splice(idx, 1);
+        renderVerifyTable();
+      });
+    });
+  }
+
+  document.getElementById("btnMarkEmptyHealthy").addEventListener("click", () => {
+    extractedRows.forEach(r => { if (!r.defect && !r.otherDefectName) r.defect = "Healthy"; });
+    renderVerifyTable();
+  });
+
+  document.getElementById("btnAddRow").addEventListener("click", () => {
+    extractedRows.push({
+      sn: String(extractedRows.length + 1), penId: "", name: "", age: "", gender: "Male",
+      motherName: "", fatherName: "", weight: "", height: "", high: "", low: "", bp: "",
+      visionLeft: "", visionRight: "", hb: "", head: "", muac: "",
+      defect: "", secondDefect: "", otherDefectName: "", facility: "",
+      dob: "", className: "", mobile: "", address: "", birthWeight: ""
+    });
+    renderVerifyTable();
+  });
+
+  document.getElementById("btnDownloadExtExcel").addEventListener("click", async () => {
+    if (!extractedRows.length) return;
+    try {
+      const isAwc = detectedIsAwc;
+      let groupHeaderRow, colHeaderRow, merges, cols;
+
+      if (isAwc) {
+        groupHeaderRow = [
+          "Student Details", "", "", "", "", "", "", "", "", "", "", "",
+          "Manual Entry", "", "", "", "", "", "", "",
+          "Only of AWC", "",
+          "Defect Entry", "", "", "", ""
+        ];
+        colHeaderRow = [
+          "SN", "Child ID / PEN ID", "Name", "Age", "Gender", "Mother's Name", "Father's Name", "DOB", "Class", "Mobile Number", "Address", "Birth Weight (kg)",
+          "Weight (kg) *", "Height/Length (cm) *", "High", "Low", "Blood Pressure",
+          "Vision - Left Eye", "Vision - Right Eye", "HB Count",
+          "Head Cur", "MUAC",
+          "Referred Facility", "Defect Name", "2nd Defect Name", "other defect name", "Refer to Health Facility"
+        ];
+        merges = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 11 } },
+          { s: { r: 0, c: 12 }, e: { r: 0, c: 19 } },
+          { s: { r: 0, c: 20 }, e: { r: 0, c: 21 } },
+          { s: { r: 0, c: 22 }, e: { r: 0, c: 26 } }
+        ];
+        cols = [
+          { wch: 6 }, { wch: 18 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 22 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 15 }, { wch: 22 }, { wch: 16 },
+          { wch: 15 }, { wch: 20 }, { wch: 10 }, { wch: 10 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 12 },
+          { wch: 12 }, { wch: 10 },
+          { wch: 24 }, { wch: 38 }, { wch: 38 }, { wch: 25 }, { wch: 24 }
+        ];
+      } else {
+        groupHeaderRow = [
+          "Student Details", "", "", "", "", "", "", "", "", "", "",
+          "Manual Entry", "", "", "", "", "", "", "",
+          "Defect Entry", "", "", "", ""
+        ];
+        colHeaderRow = [
+          "SN", "Child ID / PEN ID", "Name", "Age", "Gender", "Mother's Name", "Father's Name", "DOB", "Class", "Mobile Number", "Address",
+          "Weight (kg) *", "Height/Length (cm) *", "High", "Low", "Blood Pressure",
+          "Vision - Left Eye", "Vision - Right Eye", "HB Count",
+          "Referred Facility", "Defect Name", "2nd Defect Name", "other defect name", "Refer to Health Facility"
+        ];
+        merges = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
+          { s: { r: 0, c: 11 }, e: { r: 0, c: 18 } },
+          { s: { r: 0, c: 19 }, e: { r: 0, c: 23 } }
+        ];
+        cols = [
+          { wch: 6 }, { wch: 18 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 22 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 15 }, { wch: 22 },
+          { wch: 15 }, { wch: 20 }, { wch: 10 }, { wch: 10 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 12 },
+          { wch: 24 }, { wch: 38 }, { wch: 38 }, { wch: 25 }, { wch: 24 }
+        ];
+      }
+
+      const aoa = [groupHeaderRow, colHeaderRow];
+      extractedRows.forEach((r, idx) => {
+        if (isAwc) {
+          aoa.push([
+            r.sn || (idx + 1), r.penId, r.name, r.age, r.gender, r.motherName, r.fatherName,
+            r.dob || "", r.className || "", r.mobile || "", r.address || "", r.birthWeight || "",
+            r.weight, r.height, r.high, r.low, r.bp, r.visionLeft, r.visionRight, r.hb,
+            r.head, r.muac, r.facility, r.defect, r.secondDefect || "", r.otherDefectName, ""
+          ]);
+        } else {
+          aoa.push([
+            r.sn || (idx + 1), r.penId, r.name, r.age, r.gender, r.motherName, r.fatherName,
+            r.dob || "", r.className || "", r.mobile || "", r.address || "",
+            r.weight, r.height, r.high, r.low, r.bp, r.visionLeft, r.visionRight, r.hb,
+            r.facility, r.defect, r.secondDefect || "", r.otherDefectName, ""
+          ]);
+        }
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!merges"] = merges;
+      ws["!cols"] = cols;
+
+      for (let i = 0; i < extractedRows.length; i++) {
+        const rIdx = i + 2;
+        const rowNum = rIdx + 1;
+        const st = extractedRows[i];
+        const bpCol = isAwc ? 16 : 15;
+        const hiColLetter = isAwc ? "O" : "N";
+        const loColLetter = isAwc ? "P" : "O";
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: bpCol })] = {
+          t: "s",
+          v: st.bp || "",
+          f: `IF(OR(${hiColLetter}${rowNum}="",${loColLetter}${rowNum}=""),"",CONCATENATE(${hiColLetter}${rowNum},"/",${loColLetter}${rowNum}))`
+        };
+      }
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, isAwc ? "AWC Students" : "School Students");
+
+      // Reference Guide Sheet
+      const refAoa = [["Vision", "Defects", "High", "Low", "Facilities"]];
+      const maxRef = Math.max(VISION_OPTIONS.length, DEFECT_OPTIONS.length, FACILITY_OPTIONS.length);
+      const highs = [80,84,88,90,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126];
+      const lows = [50,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92];
+      for (let i = 0; i < Math.max(maxRef, highs.length); i++) {
+        refAoa.push([
+          VISION_OPTIONS[i + 1] || "",
+          DEFECT_OPTIONS[i] || "",
+          highs[i] || "",
+          lows[i] || "",
+          FACILITY_OPTIONS[i + 1] || ""
+        ]);
+      }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(refAoa), "Reference Guide");
+
+      // Post-process with JSZip for RBSK Teal/Mint styling + Freeze Panes A-G + AutoFilter
+      const xlsxArr = XLSX.write(wb, { type: "array", bookType: "xlsx" });
+      const zip = await JSZip.loadAsync(xlsxArr);
+      let stylesXml = await zip.file("xl/styles.xml").async("text");
+      let sheetXml = await zip.file("xl/worksheets/sheet1.xml").async("text");
+
+      let groupIdx = 0, colIdx = 0;
+      const fontsM = stylesXml.match(/<fonts count="(\d+)">([\s\S]*?)<\/fonts>/);
+      let fWhite = 0, fDark = 0;
+      if (fontsM) {
+        const fc = parseInt(fontsM[1], 10);
+        fWhite = fc; fDark = fc + 1;
+        stylesXml = stylesXml.replace(fontsM[0], `<fonts count="${fc + 2}">${fontsM[2]}<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF111827"/><name val="Calibri"/></font></fonts>`);
+      }
+      const fillsM = stylesXml.match(/<fills count="(\d+)">([\s\S]*?)<\/fills>/);
+      let flTeal = 0, flMint = 0;
+      if (fillsM) {
+        const flc = parseInt(fillsM[1], 10);
+        flTeal = flc; flMint = flc + 1;
+        stylesXml = stylesXml.replace(fillsM[0], `<fills count="${flc + 2}">${fillsM[2]}<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F4F1"/><bgColor indexed="64"/></patternFill></fill></fills>`);
+      }
+      const bordM = stylesXml.match(/<borders count="(\d+)">([\s\S]*?)<\/borders>/);
+      let bThin = 0;
+      if (bordM) {
+        const bc = parseInt(bordM[1], 10);
+        bThin = bc;
+        stylesXml = stylesXml.replace(bordM[0], `<borders count="${bc + 1}">${bordM[2]}<border><left style="thin"><color rgb="FFB2DFDB"/></left><right style="thin"><color rgb="FFB2DFDB"/></right><top style="thin"><color rgb="FFB2DFDB"/></top><bottom style="thin"><color rgb="FFB2DFDB"/></bottom><diagonal/></border></borders>`);
+      }
+      const xfsM = stylesXml.match(/<cellXfs count="(\d+)">([\s\S]*?)<\/cellXfs>/);
+      if (xfsM) {
+        const xc = parseInt(xfsM[1], 10);
+        groupIdx = xc; colIdx = xc + 1;
+        const xf1 = `<xf numFmtId="0" fontId="${fWhite}" fillId="${flTeal}" borderId="${bThin}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`;
+        const xf2 = `<xf numFmtId="0" fontId="${fDark}" fillId="${flMint}" borderId="${bThin}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`;
+        stylesXml = stylesXml.replace(xfsM[0], `<cellXfs count="${xc + 2}">${xfsM[2]}${xf1}${xf2}</cellXfs>`);
+      }
+      zip.file("xl/styles.xml", stylesXml);
+
+      sheetXml = sheetXml.replace(/(<row r="1"[^>]*>)([\s\S]*?)(<\/row>)/, (m, o, inn, c) =>
+        `<row r="1" ht="24" customHeight="1">${inn.replace(/<c r="([A-Z]+1)"/g, `<c r="$1" s="${groupIdx}"`)}${c}`
+      );
+      sheetXml = sheetXml.replace(/(<row r="2"[^>]*>)([\s\S]*?)(<\/row>)/, (m, o, inn, c) =>
+        `<row r="2" ht="22" customHeight="1">${inn.replace(/<c r="([A-Z]+2)"/g, `<c r="$1" s="${colIdx}"`)}${c}`
+      );
+      const freezeXml = '<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane xSplit="7" ySplit="2" topLeftCell="H3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="H3" sqref="H3"/></sheetView></sheetViews>';
+      sheetXml = sheetXml.replace(/<sheetViews>[\s\S]*?<\/sheetViews>/, freezeXml);
+      const lastCol = isAwc ? "AA" : "X";
+      const lastRow = Math.max(extractedRows.length + 2, 3);
+      sheetXml = sheetXml.replace("</sheetData>", `</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>`);
+      zip.file("xl/worksheets/sheet1.xml", sheetXml);
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `RBSK_Scanned_${isAwc ? "AWC" : "School"}_${extractedRows.length}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+      setStatus("✓ Extension-ready Excel download ho gayi! Ab portal par 'Feed' button se upload karein.", "ok");
+    } catch (err) {
+      setStatus("Export error: " + err.message, "err");
+    }
+  });
+})();
+</script>
+</body>
+</html>
