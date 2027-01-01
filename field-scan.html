@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RBSK Field Sheet Scanner (PDF / Images → Extension Excel)</title>
+  <title>RBSK Field Sheet Scanner</title>
   <script src="xlsx.full.min.js"></script>
   <script>
     if (typeof XLSX === 'undefined') {
@@ -19,220 +19,378 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-    :root {
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --primary-light: #e6f4f1;
-      --accent: #0284c7;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --radius: 12px;
-      --shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      background: #f5f7fa;
+      color: #1f2937;
+      font-size: 13.5px;
       line-height: 1.45;
-      padding-bottom: 48px;
     }
-    .shell { max-width: 1380px; margin: 0 auto; padding: 16px 18px; }
-    .top-nav {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; margin-bottom: 14px;
+
+    /* Simple Top Header Bar */
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
-    .nav-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px;
-      border-radius: 999px; font-size: 12.5px; font-weight: 700; text-decoration: none;
-      color: #0f172a; background: #fff; border: 1px solid var(--border);
+    .brand {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f766e;
     }
-    .nav-pill:hover, .nav-pill.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
-    .hero {
-      background: linear-gradient(135deg, #0f766e 0%, #0d9488 60%, #0284c7 100%);
-      color: #fff; border-radius: var(--radius); padding: 18px 22px; margin-bottom: 16px;
-      box-shadow: var(--shadow);
+    .brand span {
+      font-weight: 400;
+      color: #6b7280;
+      font-size: 12.5px;
+      margin-left: 8px;
     }
-    .hero h1 { font-size: clamp(19px, 2.2vw, 24px); font-weight: 800; margin-bottom: 5px; }
-    .hero p { font-size: 13px; opacity: 0.95; max-width: 960px; }
-    .card {
-      background: var(--card); border: 1px solid #e2e8f0; border-radius: var(--radius);
-      padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
-    .card-head {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;
+    .nav a {
+      text-decoration: none;
+      color: #374151;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 5px;
+      border: 1px solid transparent;
     }
-    .card-title { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-    .step-num {
-      width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: #fff;
-      display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800;
+    .nav a:hover { background: #f3f4f6; }
+    .nav a.active {
+      background: #ecfdf5;
+      color: #0f766e;
+      border-color: #a7f3d0;
     }
-    .upload-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
-    @media (max-width: 860px) { .upload-grid { grid-template-columns: 1fr; } }
-    .dropzone {
-      border: 2px dashed #94a3b8; border-radius: 12px; padding: 24px 16px; text-align: center;
-      background: #f8fafc; cursor: pointer; transition: all 0.15s;
+
+    .page-wrap {
+      max-width: 1380px;
+      margin: 16px auto;
+      padding: 0 16px 40px;
     }
-    .dropzone:hover, .dropzone.drag { border-color: var(--primary); background: #f0fdfa; }
-    .dropzone strong { display: block; font-size: 14px; margin-bottom: 4px; color: #0f172a; }
-    .dropzone span { font-size: 12px; color: var(--muted); }
-    .controls-row {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px;
+
+    .panel {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
     }
-    .field-grp { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .panel-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .upload-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 820px) { .upload-row { grid-template-columns: 1fr; } }
+
+    .upload-box {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 6px;
+      background: #fafafa;
+      padding: 20px 14px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .upload-box:hover, .upload-box.drag {
+      border-color: #0f766e;
+      background: #f0fdfa;
+    }
+    .upload-box strong {
+      display: block;
+      font-size: 13.5px;
+      color: #111827;
+      margin-bottom: 3px;
+    }
+    .upload-box small {
+      color: #6b7280;
+      font-size: 12px;
+    }
+    .file-note {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #0f766e;
+      font-weight: 600;
+      min-height: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    label.inline-lbl {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
+    }
     select, input[type="text"], input[type="number"] {
-      border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; font-size: 12.5px; background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      color: #111827;
+      background: #ffffff;
     }
+    select:focus, input:focus {
+      outline: none;
+      border-color: #0f766e;
+    }
+
     .btn {
-      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
-      border: none; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+      padding: 7px 14px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
     }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
-    .btn-accent { background: var(--accent); color: #fff; }
-    .btn-accent:hover:not(:disabled) { background: #0369a1; }
-    .btn-ghost { background: #f1f5f9; color: #0f172a; border: 1px solid var(--border); }
-    .btn-ghost:hover:not(:disabled) { background: #e2e8f0; }
-    .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 4px 8px; font-size: 11.5px; }
-    .status-bar {
-      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
-      display: none; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #0f766e; color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #115e59; }
+    .btn-export { background: #0369a1; color: #ffffff; }
+    .btn-export:hover:not(:disabled) { background: #075985; }
+    .btn-light { background: #ffffff; color: #374151; border-color: #d1d5db; }
+    .btn-light:hover:not(:disabled) { background: #f9fafb; }
+    .btn-del {
+      background: #ffffff; color: #dc2626; border: 1px solid #fecaca;
+      padding: 3px 7px; font-size: 11px; border-radius: 4px; cursor: pointer;
     }
-    .status-bar.ok { display: block; background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
-    .status-bar.warn { display: block; background: #fffbeb; color: #92400e; border-color: #fde68a; }
-    .status-bar.err { display: block; background: #fef2f2; color: #991b1b; border-color: #fecaca; }
-    .progress-wrap {
-      margin-top: 8px; width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: none;
+    .btn-del:hover { background: #fef2f2; }
+
+    .progress-track {
+      margin-top: 10px;
+      height: 6px;
+      background: #e5e7eb;
+      border-radius: 3px;
+      overflow: hidden;
+      display: none;
     }
-    .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s; }
-    .thumbs-strip {
-      display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px; margin-top: 10px;
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #0f766e;
+      transition: width 0.2s;
     }
-    .thumb-card {
-      flex: 0 0 auto; width: 130px; border: 1px solid var(--border); border-radius: 8px;
-      padding: 5px; background: #fff; text-align: center; font-size: 11px;
+    .status-line {
+      margin-top: 8px;
+      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 5px;
+      display: none;
     }
-    .thumb-card canvas, .thumb-card img { width: 100%; height: 82px; object-fit: cover; border-radius: 4px; background: #f8fafc; }
-    .table-wrap {
-      overflow-x: auto; max-height: 540px; border: 1px solid var(--border); border-radius: 10px;
+    .status-line.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .status-line.warn { display: block; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .status-line.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .thumbs-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-top: 10px;
+      padding-bottom: 4px;
     }
-    table.verify-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1120px; }
-    .verify-table thead th {
-      position: sticky; top: 0; z-index: 3; background: var(--primary-light); color: #111827;
-      font-weight: 700; padding: 7px 6px; border: 1px solid #b2dfdb; text-align: center; white-space: nowrap;
+    .thumb-item {
+      flex: 0 0 auto;
+      width: 118px;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      padding: 4px;
+      background: #fafafa;
+      font-size: 11px;
+      color: #4b5563;
+      text-align: center;
     }
-    .verify-table tbody td {
-      border: 1px solid #e2e8f0; padding: 4px; vertical-align: middle; background: #fff;
+    .thumb-item canvas {
+      width: 100%;
+      height: 74px;
+      object-fit: cover;
+      display: block;
+      margin-bottom: 3px;
+      background: #fff;
     }
-    .verify-table tbody tr:hover td { background: #f8fafc; }
-    .verify-table tbody tr.active-row td { background: #f0fdfa; }
-    .cell-inp {
-      width: 100%; border: 1px solid #e2e8f0; border-radius: 5px; padding: 4px 5px; font-size: 12px;
+
+    .crop-strip {
+      display: none;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 5px;
     }
-    .cell-inp:focus { outline: none; border-color: var(--primary); background: #fff; }
-    .row-preview-box {
-      display: none; margin-bottom: 10px; padding: 8px 10px; background: #f8fafc;
-      border: 1px solid var(--border); border-radius: 8px;
+    .crop-strip span { font-size: 12px; font-weight: 600; color: #374151; }
+    .crop-strip img {
+      display: block;
+      max-width: 100%;
+      max-height: 85px;
+      margin-top: 5px;
+      border: 1px solid #d1d5db;
+      border-radius: 3px;
     }
-    .row-preview-box img { max-width: 100%; max-height: 90px; border: 1px solid #cbd5e1; border-radius: 4px; display: block; margin-top: 5px; }
+
+    .table-box {
+      overflow-x: auto;
+      max-height: 540px;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+    }
+    table.grid {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1150px;
+      font-size: 12px;
+    }
+    table.grid thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f1f5f9;
+      color: #111827;
+      font-weight: 700;
+      padding: 7px 6px;
+      border: 1px solid #cbd5e1;
+      text-align: left;
+      white-space: nowrap;
+    }
+    table.grid tbody td {
+      border: 1px solid #e5e7eb;
+      padding: 4px;
+      background: #ffffff;
+      vertical-align: middle;
+    }
+    table.grid tbody tr.selected td { background: #f0fdfa; }
+    .inp {
+      width: 100%;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      padding: 4px 5px;
+      font-size: 12px;
+    }
+    .inp:focus { border-color: #0f766e; outline: none; }
+    .disease-sel {
+      width: 100%;
+      min-width: 195px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      padding: 4px 5px;
+      font-size: 12px;
+      color: #4b5563;
+    }
+    .disease-sel.has-defect { color: #dc2626; font-weight: 600; }
   </style>
 </head>
 <body>
-<div class="shell">
-  <nav class="top-nav">
-    <div style="font-size:12.5px;font-weight:700;color:#0f766e;">
-      🛡️ 100% Client-Side • PDF / Image Field Sheet Scanner
-    </div>
-    <div class="nav-links">
-      <a href="index.html" class="nav-pill">📊 Auto-Filler (index.html)</a>
-      <a href="scan.html" class="nav-pill">🖨️ A4 OMR Print &amp; Scan (scan.html)</a>
-      <a href="field-scan.html" class="nav-pill active">📄 PDF / Photo Field Scanner</a>
-      <a href="formatabha.html" class="nav-pill">🆔 ABHA Formatter</a>
-    </div>
+
+<header class="topbar">
+  <div class="brand">
+    RBSK Field Sheet Scanner
+    <span>Print Sheet (PDF / Photos) to Excel</span>
+  </div>
+  <nav class="nav">
+    <a href="index.html">Auto-Filler</a>
+    <a href="scan.html">A4 Print &amp; Scan</a>
+    <a href="field-scan.html" class="active">Field Sheet Scanner</a>
+    <a href="formatabha.html">ABHA Formatter</a>
   </nav>
+</header>
 
-  <header class="hero">
-    <h1>RBSK Field Sheet Scanner (PDF / Photos → Extension Ready Excel)</h1>
-    <p>
-      Extension ke <strong>Print / Download PDF</strong> button se nikali hui sheet ko haath se bharne ke baad,
-      <strong>ek PDF file</strong> ya <strong>multiple Photos (.jpg/.png)</strong> yahan upload karein.
-      System automatic table scan karke <strong>Weight, Height, BP, Vision, Hb, Head/MUAC, Defect</strong> read karega aur
-      seedha <strong>Feed-compatible .xlsx</strong> bana dega.
-    </p>
-  </header>
-
-  <!-- STEP 1: UPLOAD -->
-  <section class="card">
-    <div class="card-head">
-      <div class="card-title"><span class="step-num">1</span> Upload Filled Field Sheet (Single PDF or Multiple Images)</div>
-      <div class="controls-row" style="margin-top:0;">
-        <div class="field-grp">
-          <label for="sheetModeSelect">Format:</label>
-          <select id="sheetModeSelect">
-            <option value="auto">Auto Detect (School / AWC)</option>
-            <option value="school">School Format</option>
-            <option value="awc">AWC Format</option>
-          </select>
-        </div>
-        <button type="button" class="btn btn-primary" id="btnRunScan" disabled>🔍 Scan &amp; Extract Data</button>
+<main class="page-wrap">
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">1. Upload Filled Print Sheet (PDF or Images)</div>
+        <div class="panel-sub">Extension ke Print / Download PDF se nikali sheet bhar kar ek PDF ya photos upload karein.</div>
+      </div>
+      <div class="toolbar">
+        <label class="inline-lbl" for="sheetModeSelect">Format:</label>
+        <select id="sheetModeSelect">
+          <option value="auto">Auto Detect (School / AWC)</option>
+          <option value="school">School Format</option>
+          <option value="awc">AWC Format</option>
+        </select>
+        <button type="button" class="btn btn-primary" id="btnRunScan" disabled>Scan &amp; Extract</button>
       </div>
     </div>
 
-    <div class="upload-grid">
+    <div class="upload-row">
       <div>
-        <div class="dropzone" id="docDropZone">
-          <strong>📄 Yahan Filled PDF (.pdf) ya Photos (.jpg, .png) drop karein / click karein</strong>
-          <span>Single multi-page PDF ya ek saath kai images select kar sakte hain</span>
+        <div class="upload-box" id="docDropZone">
+          <strong>Click ya Drop karein: Filled PDF (.pdf) ya Images (.jpg, .png)</strong>
+          <small>Single multi-page PDF ya ek saath multiple photos select karein</small>
           <input type="file" id="docFileInput" accept=".pdf,image/*" multiple style="display:none;">
         </div>
-        <div id="docFileList" style="font-size:12px;color:#334155;margin-top:6px;font-weight:600;"></div>
+        <div class="file-note" id="docFileList"></div>
       </div>
-
       <div>
-        <div class="dropzone" id="baseExcelDropZone" style="padding:18px 14px;">
-          <strong>📊 Optional: Portal Exported .xlsx (DOB/Class/Mobile ke liye)</strong>
-          <span>Agar aapke paas Exported Excel hai to yahan attach karein — zaroori nahi hai</span>
+        <div class="upload-box" id="baseExcelDropZone" style="padding:18px 12px;">
+          <strong>Optional: Exported Portal Excel (.xlsx)</strong>
+          <small>DOB, Class, Mobile merge karne ke liye (zaroori nahi hai)</small>
           <input type="file" id="baseExcelInput" accept=".xlsx,.xls" style="display:none;">
         </div>
-        <div id="baseExcelInfo" style="font-size:12px;color:#0f766e;margin-top:6px;font-weight:600;"></div>
+        <div class="file-note" id="baseExcelInfo"></div>
       </div>
     </div>
 
-    <div class="progress-wrap" id="scanProgressWrap"><div class="progress-fill" id="scanProgressFill"></div></div>
-    <div class="status-bar" id="scanStatusBar"></div>
-    <div class="thumbs-strip" id="thumbsStrip"></div>
+    <div class="progress-track" id="scanProgressWrap"><div class="progress-bar" id="scanProgressFill"></div></div>
+    <div class="status-line" id="scanStatusBar"></div>
+    <div class="thumbs-row" id="thumbsStrip"></div>
   </section>
 
-  <!-- STEP 2: VERIFY & EXPORT -->
-  <section class="card" id="verifySection" style="display:none;">
-    <div class="card-head">
-      <div class="card-title"><span class="step-num">2</span> Verify Extracted Data &amp; Download Extension Excel</div>
-      <div class="controls-row" style="margin-top:0;">
-        <button type="button" class="btn btn-ghost" id="btnMarkEmptyHealthy">✓ Blank Defect = Healthy</button>
-        <button type="button" class="btn btn-ghost" id="btnAddRow">+ Add Row</button>
-        <button type="button" class="btn btn-accent" id="btnDownloadExtExcel">📥 Download Working Excel (.xlsx)</button>
+  <section class="panel" id="verifySection" style="display:none;">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">2. Verify Data &amp; Export Excel</div>
+        <div class="panel-sub">Kisi bhi row par click karke uski scanned photo strip upar dekh sakte hain.</div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn btn-light" id="btnMarkEmptyHealthy">Blank Defect = Healthy</button>
+        <button type="button" class="btn btn-light" id="btnAddRow">+ Add Row</button>
+        <button type="button" class="btn btn-export" id="btnDownloadExtExcel">Download Excel (.xlsx)</button>
       </div>
     </div>
 
-    <div class="row-preview-box" id="rowPreviewBox">
-      <div style="font-size:12px;font-weight:700;color:#0f766e;" id="rowPreviewLabel">Selected Row Image Strip:</div>
-      <img id="rowPreviewImg" alt="Row crop preview">
+    <div class="crop-strip" id="rowPreviewBox">
+      <span id="rowPreviewLabel">Row Preview:</span>
+      <img id="rowPreviewImg" alt="Row preview">
     </div>
 
-    <div class="table-wrap">
-      <table class="verify-table" id="verifyTable">
+    <div class="table-box">
+      <table class="grid" id="verifyTable">
         <thead id="verifyThead"></thead>
         <tbody id="verifyTbody"></tbody>
       </table>
     </div>
   </section>
-</div>
+</main>
 
 <script>
 (function () {
@@ -242,30 +400,95 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   }
 
-  const DEFECT_OPTIONS = [
-    "Healthy",
-    "1. Neural Tube Defect", "2. Down's Syndrome", "3. Cleft Lip & Palate / Cleft palate alone",
-    "4. Talipes (Club Foot)", "5. Developmental Dysplasia of the Hip", "6. Congenital Cataract",
-    "7. Congenital Deafness", "8. Congenital Heart Diseases", "9. Retinopathy of Prematurity",
-    "10. Anaemia especially severe anaemia", "11. Vitamin A Deficiency (Bitot spot)",
-    "12. Vitamin D Deficiency, (Rickets)", "13. Severe Acute Malnutrition(SAM)", "14. Goiter",
-    "15. Skin Conditions (Scabies, fungal infection and Eczema)", "16. Otitis Media",
-    "17. Rheumatic Heart Disease", "18. Reactive airway disease", "19. Dental Conditions",
-    "20. Convulsive Disorders", "21. Vision Impairment", "22. Hearing Impairment",
-    "23. Neuro-motor Impairment", "24. Motor delay", "25. Cognitive delay",
-    "26. Language delay", "27. Behaviour disorder (Autism)", "28. Learning Disorder",
-    "29. Attention Deficit Hyperactivity Disorder", "30. Congenital Hypothyroidism",
-    "31. Sickle cell anaemia", "32. Beta thalassemia", "33. Childhood Leprosy",
-    "34. Childhood Tuberculosis", "35. Adolescent Specific Issues", "36. Menstrual Disorders",
-    "37. Urinary Tract Infections (UTIs)", "38. Sexually Transmitted Infections (STIs)",
-    "39. Depression / Anxiety", "40. Substance Abuse", "41. Pre-eclampsia / Eclampsia",
-    "42. Gestational Diabetes", "43. Congenital Rubella Syndrome", "44. Congenital Syphilis",
-    "45. Congenital Toxoplasmosis", "46. Congenital Cytomegalovirus", "47. Congenital Herpes",
-    "48. Severe Dehydration", "49. Sepsis", "50. Pneumonia", "51. Diarrhoea", "52. Malaria",
-    "53. Dengue", "54. Chikungunya", "55. Measles", "56. Acute Encephalitis Syndrome (AES)",
-    "57. Japanese Encephalitis (JE)", "58. Kala-azar", "59. Filariasis"
+  // Exact Official RBSK Disease List (59 Conditions grouped in 5 categories)
+  const DISEASE_GROUPS = [
+    {
+      label: "1. Defects at Birth",
+      items: [
+        "1. Neural Tube Defect",
+        "2. Down's Syndrome",
+        "3. Cleft Lip & Palate",
+        "4. Talipes (Club Foot)",
+        "5. Developmental Dysplasia of Hip",
+        "6. Congenital Cataract",
+        "7. Congenital Deafness",
+        "8. Congenital Heart Disease",
+        "9. Retinopathy of Prematurity",
+        "42. Microcephaly",
+        "43. Macrocephaly",
+        "47. Congenital Ear Defects",
+        "48. Neck & Face Defects",
+        "50. Congenital Eye Defects"
+      ]
+    },
+    {
+      label: "2. Deficiencies",
+      items: [
+        "10. Severe Anemia",
+        "11. Vit A Deficiency (Bitot Spot)",
+        "12. Vit D Deficiency (Rickets)",
+        "13. SAM / Severe Thinness / SUW",
+        "14. Goiter",
+        "41. Severe Stunting",
+        "44. Vit B Complex Deficiency",
+        "45. Obesity",
+        "52. Moderate Anaemia",
+        "89. Mild Anaemia",
+        "90. MAM",
+        "120. Vitamin D Deficiency"
+      ]
+    },
+    {
+      label: "3. Childhood Diseases",
+      items: [
+        "15. Skin Conditions",
+        "16. Otitis Media",
+        "17. Rheumatic Heart Disease",
+        "18. Reactive Airway Disease",
+        "19. Dental Conditions",
+        "20. Convulsive Disorders",
+        "39. Childhood Leprosy",
+        "40. Tuberculosis Pulmonary",
+        "46. Stage 2 Hypertension",
+        "49. Refractive Problems",
+        "140. TB Extra Pulmonary",
+        "150. Skin Conditions (Not Leprosy)",
+        "180. Bronchial Asthma",
+        "460. Prehypertension",
+        "461. Stage 1 Hypertension"
+      ]
+    },
+    {
+      label: "4. Development Delay",
+      items: [
+        "21. Vision Impairment",
+        "22. Hearing Impairment",
+        "23. Neuro-Motor Impairment",
+        "24. Motor Delay",
+        "25. Cognitive Delay",
+        "26. Language Delay",
+        "27. Behavior Disorder (Autism)",
+        "28. Learning Disorder",
+        "29. ADHD",
+        "51. Convulsive Disorders (Dev Delay)"
+      ]
+    },
+    {
+      label: "5. Adolescent Health concerns",
+      items: [
+        "31. Growing Up Concerns",
+        "32. Substance Abuse",
+        "33. Feel Depressed",
+        "34. Delay in Menstruation",
+        "35. Irregular Periods",
+        "36. Pain/Burning Urinating",
+        "37. Genito-Urinary Discharge",
+        "38. Pain During Menstruation"
+      ]
+    }
   ];
 
+  const ALL_DISEASES = ["Healthy", ...DISEASE_GROUPS.flatMap(g => g.items)];
   const VISION_OPTIONS = ["", "6/6", "6/9", "6/12", "6/18", "6/24", "6/36", "6/60", "No vision"];
   const FACILITY_OPTIONS = ["", "Block Level Facility", "AFHC", "DEIC", "District Level Facility", "Leprosy Centers", "NRC", "SNCU", "TB Centres"];
 
@@ -273,7 +496,7 @@
   const AWC_PCTS = [3.5, 9, 12, 7, 5, 10.5, 10.5, 5.5, 6, 5.5, 5.5, 20];
 
   let uploadedFiles = [];
-  let baseStudentsMap = new Map(); // key -> { dob, className, mobile, address, birthWeight }
+  let baseStudentsMap = new Map();
   let detectedIsAwc = false;
   let extractedRows = [];
   let pageCanvases = [];
@@ -299,7 +522,7 @@
 
   function setStatus(msg, type) {
     scanStatusBar.textContent = msg;
-    scanStatusBar.className = "status-bar " + (type || "");
+    scanStatusBar.className = "status-line " + (type || "");
   }
 
   function setProgress(pct) {
@@ -311,7 +534,23 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  // Dropzone wiring
+  function buildDiseaseSelectHtml(selectedVal, rowIdx) {
+    const cur = selectedVal || "";
+    const isDefect = cur && cur !== "Healthy";
+    let html = `<select class="disease-sel ${isDefect ? "has-defect" : ""}" data-idx="${rowIdx}" data-field="defect">`;
+    html += `<option value="" style="color:#6b7280;" ${cur === "" ? "selected" : ""}>-- Select --</option>`;
+    html += `<option value="Healthy" style="color:#4b5563;" ${cur === "Healthy" ? "selected" : ""}>Healthy</option>`;
+    for (const grp of DISEASE_GROUPS) {
+      html += `<optgroup label="${escHtml(grp.label)}">`;
+      for (const item of grp.items) {
+        html += `<option value="${escHtml(item)}" style="color:#dc2626;" ${cur === item ? "selected" : ""}>${escHtml(item)}</option>`;
+      }
+      html += `</optgroup>`;
+    }
+    html += `</select>`;
+    return html;
+  }
+
   docDropZone.addEventListener("click", () => docFileInput.click());
   docDropZone.addEventListener("dragover", (e) => { e.preventDefault(); docDropZone.classList.add("drag"); });
   docDropZone.addEventListener("dragleave", () => docDropZone.classList.remove("drag"));
@@ -337,7 +576,7 @@
       ? `Selected: ${arr[0].name} (${(arr[0].size / 1024).toFixed(0)} KB)`
       : `Selected: ${arr.length} files (${arr.map(f => f.name).slice(0, 3).join(", ")}${arr.length > 3 ? "..." : ""})`;
     btnRunScan.disabled = false;
-    setStatus("Files ready. 'Scan & Extract Data' button dabayein.", "ok");
+    setStatus("Files ready. 'Scan & Extract' button dabayein.", "ok");
   }
 
   async function handleBaseExcel(file) {
@@ -378,13 +617,12 @@
         if (idVal) baseStudentsMap.set("id:" + idVal, extra);
         if (nmVal) baseStudentsMap.set("nm:" + nmVal, extra);
       }
-      baseExcelInfo.textContent = `✓ Base Excel linked: ${baseStudentsMap.size} lookups (${file.name})`;
+      baseExcelInfo.textContent = `Linked: ${file.name} (${baseStudentsMap.size} records)`;
     } catch (err) {
       baseExcelInfo.textContent = "Excel read error: " + err.message;
     }
   }
 
-  // Image/Grid Detection Helpers
   function getCanvasRowDarkCounts(ctx, w, y0, y1, x0, x1) {
     const imgData = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
     const rw = x1 - x0;
@@ -395,8 +633,7 @@
       const off = y * rw * 4;
       for (let x = 0; x < rw; x++) {
         const i = off + x * 4;
-        const lum = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
-        if (lum < 165) dark++;
+        if ((0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2]) < 165) dark++;
       }
       counts[y] = dark / rw;
     }
@@ -407,21 +644,15 @@
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const w = canvas.width;
     const h = canvas.height;
-    const x0 = Math.floor(w * 0.03);
-    const x1 = Math.floor(w * 0.97);
-    const counts = getCanvasRowDarkCounts(ctx, w, 0, h, x0, x1);
-
+    const counts = getCanvasRowDarkCounts(ctx, w, 0, h, Math.floor(w * 0.03), Math.floor(w * 0.97));
     const lines = [];
-    let inBand = false;
-    let bandStart = 0;
+    let inBand = false, bandStart = 0;
     for (let y = 0; y < h; y++) {
       if (counts[y] > 0.42) {
         if (!inBand) { inBand = true; bandStart = y; }
       } else if (inBand) {
         const center = Math.round((bandStart + y - 1) / 2);
-        if (!lines.length || (center - lines[lines.length - 1]) > 14) {
-          lines.push(center);
-        }
+        if (!lines.length || (center - lines[lines.length - 1]) > 14) lines.push(center);
         inBand = false;
       }
     }
@@ -461,15 +692,12 @@
     const cy = Math.max(0, Math.floor(y + padY));
     const cw = Math.max(2, Math.floor(w - padX * 2));
     const ch = Math.max(2, Math.floor(h - padY * 2));
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const data = ctx.getImageData(cx, cy, cw, ch).data;
+    const data = canvas.getContext("2d", { willReadFrequently: true }).getImageData(cx, cy, cw, ch).data;
     let dark = 0;
-    const total = cw * ch;
     for (let i = 0; i < data.length; i += 4) {
-      const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-      if (lum < 175) dark++;
+      if ((0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) < 175) dark++;
     }
-    return (dark / total) > 0.008;
+    return (dark / (cw * ch)) > 0.008;
   }
 
   function cropCellToCanvas(srcCanvas, x, y, w, h, upscale = 2) {
@@ -479,7 +707,6 @@
     const sy = Math.max(0, Math.floor(y + padY));
     const sw = Math.max(4, Math.floor(w - padX * 2));
     const sh = Math.max(4, Math.floor(h - padY * 2));
-
     const out = document.createElement("canvas");
     out.width = sw * upscale;
     out.height = sh * upscale;
@@ -488,7 +715,6 @@
     octx.fillRect(0, 0, out.width, out.height);
     octx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
 
-    // High-contrast grayscale for clean OCR
     const img = octx.getImageData(0, 0, out.width, out.height);
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
@@ -509,7 +735,6 @@
     return c.toDataURL("image/jpeg", 0.8);
   }
 
-  // Value Normalizers
   function cleanNumeric(str, allowDecimal = true) {
     const raw = String(str || "").replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/[Ss]/g, "5").replace(/,/g, ".").trim();
     const m = raw.match(allowDecimal ? /\d+(?:\.\d+)?/ : /\d+/);
@@ -533,15 +758,15 @@
     if (low === "ok" || low === "normal" || low.includes("healthy") || low === "nil" || low === "none") {
       return { defect: "Healthy", otherDefect: "" };
     }
-    const numM = low.match(/^(\d{1,2})\b/);
+    const numM = low.match(/^(\d{1,3})\b/);
     if (numM) {
       const prefix = numM[1] + ".";
-      const hit = DEFECT_OPTIONS.find(d => d.startsWith(prefix));
+      const hit = ALL_DISEASES.find(d => d.startsWith(prefix));
       if (hit) return { defect: hit, otherDefect: "" };
     }
     const words = low.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3);
-    let best = ""; let bestScore = 0;
-    for (const d of DEFECT_OPTIONS) {
+    let best = "", bestScore = 0;
+    for (const d of ALL_DISEASES) {
       const dl = d.toLowerCase();
       let score = 0;
       for (const w of words) if (dl.includes(w)) score++;
@@ -557,7 +782,7 @@
 
     for (const file of uploadedFiles) {
       if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
-        if (typeof pdfjsLib === "undefined") throw new Error("PDF.js load nahi hua. Internet check karein.");
+        if (typeof pdfjsLib === "undefined") throw new Error("PDF.js load nahi hua.");
         const buf = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
         for (let p = 1; p <= pdf.numPages; p++) {
@@ -582,10 +807,7 @@
       } else {
         const imgUrl = URL.createObjectURL(file);
         const img = await new Promise((res, rej) => {
-          const im = new Image();
-          im.onload = () => res(im);
-          im.onerror = rej;
-          im.src = imgUrl;
+          const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = imgUrl;
         });
         const canvas = document.createElement("canvas");
         const scale = img.width < 1600 ? Math.min(2, 1800 / img.width) : 1;
@@ -599,13 +821,12 @@
 
     pageCanvases.forEach((p, idx) => {
       const card = document.createElement("div");
-      card.className = "thumb-card";
+      card.className = "thumb-item";
       const thumb = document.createElement("canvas");
-      thumb.width = 130; thumb.height = 82;
-      thumb.getContext("2d").drawImage(p.canvas, 0, 0, 130, 82);
+      thumb.width = 118; thumb.height = 74;
+      thumb.getContext("2d").drawImage(p.canvas, 0, 0, 118, 74);
       const lbl = document.createElement("div");
-      lbl.textContent = `Page ${idx + 1}: ${p.label}`;
-      lbl.style.marginTop = "3px";
+      lbl.textContent = `Page ${idx + 1}`;
       card.appendChild(thumb);
       card.appendChild(lbl);
       thumbsStrip.appendChild(card);
@@ -624,13 +845,12 @@
       await renderUploadedToCanvases();
       if (!pageCanvases.length) throw new Error("Koi readable page ya image nahi mili.");
 
-      setStatus("OCR Engine initialize ho raha hai (pehli baar ~10 sec lag sakte hain)...", "warn");
+      setStatus("OCR Engine start ho raha hai...", "warn");
       setProgress(15);
 
-      if (typeof Tesseract === "undefined") throw new Error("Tesseract OCR load nahi hua. Internet check karein.");
+      if (typeof Tesseract === "undefined") throw new Error("Tesseract OCR load nahi hua.");
       worker = await Tesseract.createWorker("eng");
 
-      // Detect School vs AWC
       const modeVal = sheetModeSelect.value;
       if (modeVal === "awc") detectedIsAwc = true;
       else if (modeVal === "school") detectedIsAwc = false;
@@ -652,11 +872,7 @@
         const pObj = pageCanvases[pi];
         const canvas = pObj.canvas;
         const hLines = detectHorizontalGridLines(canvas);
-
-        if (hLines.length < 3) {
-          setStatus(`Page ${pi + 1} me table grid clear nahi mila — skipped.`, "warn");
-          continue;
-        }
+        if (hLines.length < 3) continue;
 
         const { leftX, rightX } = detectTableLeftRight(canvas, hLines[0], hLines[hLines.length - 1]);
         const tableW = rightX - leftX;
@@ -668,23 +884,20 @@
           cx += cw;
         }
 
-        // Row 0..1 is header, data rows start after header band (hLines[1] -> hLines[2] etc.)
         const dataRowCount = hLines.length - 2;
         for (let ri = 1; ri < hLines.length - 1; ri++) {
-          const y0 = hLines[ri];
-          const y1 = hLines[ri + 1];
-          const rh = y1 - y0;
+          const y0 = hLines[ri], y1 = hLines[ri + 1], rh = y1 - y0;
           if (rh < 14) continue;
 
-          const rowPct = ((pi + (ri / Math.max(1, dataRowCount))) / totalPages) * 80 + 18;
-          setProgress(rowPct);
+          setProgress(((pi + (ri / Math.max(1, dataRowCount))) / totalPages) * 80 + 18);
           setStatus(`Scanning Page ${pi + 1}/${totalPages} — Row ${ri}...`, "warn");
 
           const getPdfTextInCell = (colIdx) => {
             if (!pObj.textItems || !pObj.textItems.length) return "";
             const cb = colBounds[colIdx];
-            const hits = pObj.textItems.filter(t => t.x >= cb.x - 4 && t.x <= cb.x + cb.w + 4 && t.y >= y0 - 2 && t.y <= y1 + 4);
-            return hits.map(h => h.str).join(" ").trim();
+            return pObj.textItems
+              .filter(t => t.x >= cb.x - 4 && t.x <= cb.x + cb.w + 4 && t.y >= y0 - 2 && t.y <= y1 + 4)
+              .map(h => h.str).join(" ").trim();
           };
 
           const ocrCell = async (colIdx, whitelist = "") => {
@@ -706,10 +919,7 @@
 
           if (!snRaw && !idRaw && !nameRaw) continue;
 
-          const wtRaw = await ocrCell(7, "0123456789.");
-          const htRaw = await ocrCell(8, "0123456789.");
-
-          let rowObj = {
+          const rowObj = {
             sn: cleanNumeric(snRaw, false) || String(extractedRows.length + 1),
             penId: idRaw,
             name: nameRaw,
@@ -717,8 +927,8 @@
             gender: /f/i.test(genderRaw) ? "Female" : (/m/i.test(genderRaw) ? "Male" : genderRaw),
             motherName: motherRaw,
             fatherName: fatherRaw,
-            weight: cleanNumeric(wtRaw, true),
-            height: cleanNumeric(htRaw, true),
+            weight: cleanNumeric(await ocrCell(7, "0123456789."), true),
+            height: cleanNumeric(await ocrCell(8, "0123456789."), true),
             high: "", low: "", bp: "", visionLeft: "", visionRight: "", hb: "",
             head: "", muac: "",
             defect: "", secondDefect: "", otherDefectName: "", facility: "",
@@ -728,8 +938,7 @@
           if (detectedIsAwc) {
             rowObj.head = cleanNumeric(await ocrCell(9, "0123456789."), true);
             rowObj.muac = cleanNumeric(await ocrCell(10, "0123456789."), true);
-            const defTxt = await ocrCell(11, "");
-            const mDef = matchDefectName(defTxt);
+            const mDef = matchDefectName(await ocrCell(11, ""));
             rowObj.defect = mDef.defect;
             rowObj.otherDefectName = mDef.otherDefect;
           } else {
@@ -739,8 +948,7 @@
             rowObj.visionLeft = cleanVision(await ocrCell(11, "0123456789/Novis "));
             rowObj.visionRight = cleanVision(await ocrCell(12, "0123456789/Novis "));
             rowObj.hb = cleanNumeric(await ocrCell(13, "0123456789."), true);
-            const defTxt = await ocrCell(14, "");
-            const mDef = matchDefectName(defTxt);
+            const mDef = matchDefectName(await ocrCell(14, ""));
             rowObj.defect = mDef.defect;
             rowObj.otherDefectName = mDef.otherDefect;
           }
@@ -749,7 +957,6 @@
             rowObj.facility = "Block Level Facility";
           }
 
-          // Merge optional base Excel metadata
           const extra = baseStudentsMap.get("id:" + rowObj.penId) || baseStudentsMap.get("nm:" + rowObj.name.toLowerCase()) || {};
           rowObj.dob = extra.dob || "";
           rowObj.className = extra.className || "";
@@ -764,7 +971,7 @@
       setProgress(100);
       renderVerifyTable();
       verifySection.style.display = "block";
-      setStatus(`✓ Scan complete! ${extractedRows.length} students extract kiye gaye (${detectedIsAwc ? "AWC" : "School"} mode). Verify karke Excel download karein.`, "ok");
+      setStatus(`Scan complete: ${extractedRows.length} students extracted (${detectedIsAwc ? "AWC" : "School"} mode).`, "ok");
     } catch (err) {
       console.error(err);
       setStatus("Scan error: " + err.message, "err");
@@ -782,27 +989,27 @@
     const modeCols = detectedIsAwc
       ? `<th>Head Cur</th><th>MUAC</th>`
       : `<th>High</th><th>Low</th><th>BP</th><th>Vision L</th><th>Vision R</th><th>HB</th>`;
-    verifyThead.innerHTML = `<tr>${commonCols}${modeCols}<th>Defect Name</th><th>Other Defect</th><th>Referred Facility</th><th>Del</th></tr>`;
+    verifyThead.innerHTML = `<tr>${commonCols}${modeCols}<th>Defect Name</th><th>Other Defect</th><th>Referred Facility</th><th></th></tr>`;
 
     verifyTbody.innerHTML = "";
     extractedRows.forEach((r, idx) => {
       const tr = document.createElement("tr");
       tr.addEventListener("click", () => {
-        verifyTbody.querySelectorAll("tr").forEach(x => x.classList.remove("active-row"));
-        tr.classList.add("active-row");
+        verifyTbody.querySelectorAll("tr").forEach(x => x.classList.remove("selected"));
+        tr.classList.add("selected");
         if (r.previewUrl) {
           rowPreviewBox.style.display = "block";
-          rowPreviewLabel.textContent = `Row ${idx + 1} (${r.name || "Student"}) — Scanned Image Strip:`;
+          rowPreviewLabel.textContent = `Row ${idx + 1} (${r.name || "Student"}) — Scanned Strip:`;
           rowPreviewImg.src = r.previewUrl;
         }
       });
 
       const mkInput = (field, w = "85px") =>
-        `<td><input class="cell-inp" style="min-width:${w};" data-idx="${idx}" data-field="${field}" value="${escHtml(r[field] || "")}"></td>`;
+        `<td><input class="inp" style="min-width:${w};" data-idx="${idx}" data-field="${field}" value="${escHtml(r[field] || "")}"></td>`;
 
       const mkSelect = (field, opts, w = "110px") => {
         const optsHtml = opts.map(o => `<option value="${escHtml(o)}" ${r[field] === o ? "selected" : ""}>${escHtml(o || "-- Select --")}</option>`).join("");
-        return `<td><select class="cell-inp" style="min-width:${w};" data-idx="${idx}" data-field="${field}">${optsHtml}</select></td>`;
+        return `<td><select class="inp" style="min-width:${w};" data-idx="${idx}" data-field="${field}">${optsHtml}</select></td>`;
       };
 
       const modeCells = detectedIsAwc
@@ -815,10 +1022,10 @@
         mkInput("age", "95px") + mkInput("gender", "65px") + mkInput("motherName", "110px") +
         mkInput("fatherName", "110px") + mkInput("weight", "60px") + mkInput("height", "60px") +
         modeCells +
-        mkSelect("defect", ["", ...DEFECT_OPTIONS], "180px") +
+        `<td>${buildDiseaseSelectHtml(r.defect, idx)}</td>` +
         mkInput("otherDefectName", "110px") +
         mkSelect("facility", FACILITY_OPTIONS, "130px") +
-        `<td><button type="button" class="btn btn-danger" data-del="${idx}">✕</button></td>`;
+        `<td><button type="button" class="btn-del" data-del="${idx}">Del</button></td>`;
 
       verifyTbody.appendChild(tr);
     });
@@ -829,16 +1036,18 @@
         const f = e.target.getAttribute("data-field");
         extractedRows[idx][f] = e.target.value;
         if (f === "high" || f === "low") {
-          const hi = extractedRows[idx].high;
-          const lo = extractedRows[idx].low;
+          const hi = extractedRows[idx].high, lo = extractedRows[idx].low;
           extractedRows[idx].bp = (hi && lo) ? `${hi}/${lo}` : "";
           const bpInp = verifyTbody.querySelector(`input[data-idx="${idx}"][data-field="bp"]`);
           if (bpInp) bpInp.value = extractedRows[idx].bp;
         }
-        if (f === "defect" && e.target.value && e.target.value !== "Healthy" && !extractedRows[idx].facility) {
-          extractedRows[idx].facility = "Block Level Facility";
-          const facSel = verifyTbody.querySelector(`select[data-idx="${idx}"][data-field="facility"]`);
-          if (facSel) facSel.value = "Block Level Facility";
+        if (f === "defect") {
+          e.target.classList.toggle("has-defect", Boolean(e.target.value && e.target.value !== "Healthy"));
+          if (e.target.value && e.target.value !== "Healthy" && !extractedRows[idx].facility) {
+            extractedRows[idx].facility = "Block Level Facility";
+            const facSel = verifyTbody.querySelector(`select[data-idx="${idx}"][data-field="facility"]`);
+            if (facSel) facSel.value = "Block Level Facility";
+          }
         }
       });
     });
@@ -846,8 +1055,7 @@
     verifyTbody.querySelectorAll("button[data-del]").forEach(btn => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const idx = parseInt(btn.getAttribute("data-del"), 10);
-        extractedRows.splice(idx, 1);
+        extractedRows.splice(parseInt(btn.getAttribute("data-del"), 10), 1);
         renderVerifyTable();
       });
     });
@@ -965,15 +1173,14 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, isAwc ? "AWC Students" : "School Students");
 
-      // Reference Guide Sheet
       const refAoa = [["Vision", "Defects", "High", "Low", "Facilities"]];
-      const maxRef = Math.max(VISION_OPTIONS.length, DEFECT_OPTIONS.length, FACILITY_OPTIONS.length);
       const highs = [80,84,88,90,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126];
       const lows = [50,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92];
-      for (let i = 0; i < Math.max(maxRef, highs.length); i++) {
+      const maxRef = Math.max(VISION_OPTIONS.length, ALL_DISEASES.length, FACILITY_OPTIONS.length, highs.length);
+      for (let i = 0; i < maxRef; i++) {
         refAoa.push([
           VISION_OPTIONS[i + 1] || "",
-          DEFECT_OPTIONS[i] || "",
+          ALL_DISEASES[i] || "",
           highs[i] || "",
           lows[i] || "",
           FACILITY_OPTIONS[i + 1] || ""
@@ -981,7 +1188,6 @@
       }
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(refAoa), "Reference Guide");
 
-      // Post-process with JSZip for RBSK Teal/Mint styling + Freeze Panes A-G + AutoFilter
       const xlsxArr = XLSX.write(wb, { type: "array", bookType: "xlsx" });
       const zip = await JSZip.loadAsync(xlsxArr);
       let stylesXml = await zip.file("xl/styles.xml").async("text");
@@ -1040,7 +1246,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
-      setStatus("✓ Extension-ready Excel download ho gayi! Ab portal par 'Feed' button se upload karein.", "ok");
+      setStatus("Excel download ho gayi. Ab portal par 'Feed' button se upload karein.", "ok");
     } catch (err) {
       setStatus("Export error: " + err.message, "err");
     }
