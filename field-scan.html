@@ -262,31 +262,46 @@
       max-height: 540px;
       border: 1px solid #d1d5db;
       border-radius: 5px;
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #f1f5f9;
     }
+    .table-box::-webkit-scrollbar { height: 11px; width: 10px; }
+    .table-box::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
+    .table-box::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; border: 2px solid #f1f5f9; }
+    .table-box::-webkit-scrollbar-thumb:hover { background: #0f766e; }
     table.grid {
       width: 100%;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
       min-width: 1150px;
       font-size: 12px;
     }
     table.grid thead th {
       position: sticky;
       top: 0;
-      z-index: 2;
+      z-index: 3;
       background: #f1f5f9;
       color: #111827;
       font-weight: 700;
       padding: 7px 6px;
-      border: 1px solid #cbd5e1;
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
       text-align: left;
       white-space: nowrap;
     }
     table.grid tbody td {
-      border: 1px solid #e5e7eb;
+      border-right: 1px solid #e5e7eb;
+      border-bottom: 1px solid #e5e7eb;
       padding: 4px;
       background: #ffffff;
       vertical-align: middle;
     }
+    table.grid .sticky-col-1 { position: sticky; left: 0; z-index: 2; min-width: 48px; max-width: 48px; }
+    table.grid .sticky-col-2 { position: sticky; left: 48px; z-index: 2; min-width: 105px; max-width: 105px; }
+    table.grid .sticky-col-3 { position: sticky; left: 153px; z-index: 2; min-width: 138px; max-width: 138px; box-shadow: 2px 0 4px rgba(0,0,0,0.06); }
+    table.grid thead th.sticky-col-1,
+    table.grid thead th.sticky-col-2,
+    table.grid thead th.sticky-col-3 { z-index: 5; background: #e2e8f0; }
     table.grid tbody tr.selected td { background: #f0fdfa; }
     .inp {
       width: 100%;
@@ -372,6 +387,8 @@
         <div class="panel-sub">Kisi bhi row par click karke uski scanned photo strip upar dekh sakte hain.</div>
       </div>
       <div class="toolbar">
+        <button type="button" class="btn btn-light" id="btnScrollLeft" title="Scroll table left">◀ Left</button>
+        <button type="button" class="btn btn-light" id="btnScrollRight" title="Scroll table right (Vitals &amp; Defect)">Right ▶</button>
         <button type="button" class="btn btn-light" id="btnMarkEmptyHealthy">Blank Defect = Healthy</button>
         <button type="button" class="btn btn-light" id="btnAddRow">+ Add Row</button>
         <button type="button" class="btn btn-export" id="btnDownloadExtExcel">Download Excel (.xlsx)</button>
@@ -383,7 +400,7 @@
       <img id="rowPreviewImg" alt="Row preview">
     </div>
 
-    <div class="table-box">
+    <div class="table-box" id="verifyTableBox">
       <table class="grid" id="verifyTable">
         <thead id="verifyThead"></thead>
         <tbody id="verifyTbody"></tbody>
@@ -659,30 +676,31 @@
     return lines;
   }
 
-  function detectTableLeftRight(canvas, yTop, yBot) {
+  function detectVerticalGridLines(canvas, yTop, yBot) {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const w = canvas.width;
     const rh = Math.max(10, yBot - yTop);
     const imgData = ctx.getImageData(0, yTop, w, rh).data;
-    let leftX = Math.floor(w * 0.025);
-    let rightX = Math.floor(w * 0.975);
-    for (let x = 0; x < Math.floor(w * 0.18); x++) {
+    const stepY = 2;
+    const sampleRows = Math.max(1, Math.floor(rh / stepY));
+    const vLines = [];
+    let inBand = false, bandStart = 0;
+
+    for (let x = 0; x < w; x++) {
       let dark = 0;
-      for (let y = 0; y < rh; y += 2) {
+      for (let y = 0; y < rh; y += stepY) {
         const i = (y * w + x) * 4;
         if ((0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2]) < 165) dark++;
       }
-      if (dark / (rh / 2) > 0.45) { leftX = x; break; }
-    }
-    for (let x = w - 1; x > Math.floor(w * 0.82); x--) {
-      let dark = 0;
-      for (let y = 0; y < rh; y += 2) {
-        const i = (y * w + x) * 4;
-        if ((0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2]) < 165) dark++;
+      if ((dark / sampleRows) > 0.48) {
+        if (!inBand) { inBand = true; bandStart = x; }
+      } else if (inBand) {
+        const center = Math.round((bandStart + x - 1) / 2);
+        if (!vLines.length || (center - vLines[vLines.length - 1]) > 10) vLines.push(center);
+        inBand = false;
       }
-      if (dark / (rh / 2) > 0.45) { rightX = x; break; }
     }
-    return { leftX, rightX };
+    return vLines;
   }
 
   function hasCellInk(canvas, x, y, w, h) {
@@ -874,14 +892,29 @@
         const hLines = detectHorizontalGridLines(canvas);
         if (hLines.length < 3) continue;
 
-        const { leftX, rightX } = detectTableLeftRight(canvas, hLines[0], hLines[hLines.length - 1]);
-        const tableW = rightX - leftX;
+        const vLines = detectVerticalGridLines(canvas, hLines[0], hLines[hLines.length - 1]);
+        let leftX = Math.floor(canvas.width * 0.025);
+        let rightX = Math.floor(canvas.width * 0.975);
         const colBounds = [];
-        let cx = leftX;
-        for (const pct of pcts) {
-          const cw = (tableW * pct) / 100;
-          colBounds.push({ x: cx, w: cw });
-          cx += cw;
+
+        if (vLines.length === pcts.length + 1) {
+          leftX = vLines[0];
+          rightX = vLines[vLines.length - 1];
+          for (let c = 0; c < pcts.length; c++) {
+            colBounds.push({ x: vLines[c], w: vLines[c + 1] - vLines[c] });
+          }
+        } else {
+          if (vLines.length >= 2) {
+            leftX = vLines[0];
+            rightX = vLines[vLines.length - 1];
+          }
+          const tableW = rightX - leftX;
+          let cx = leftX;
+          for (const pct of pcts) {
+            const cw = (tableW * pct) / 100;
+            colBounds.push({ x: cx, w: cw });
+            cx += cw;
+          }
         }
 
         const dataRowCount = hLines.length - 2;
@@ -896,7 +929,8 @@
             if (!pObj.textItems || !pObj.textItems.length) return "";
             const cb = colBounds[colIdx];
             return pObj.textItems
-              .filter(t => t.x >= cb.x - 4 && t.x <= cb.x + cb.w + 4 && t.y >= y0 - 2 && t.y <= y1 + 4)
+              .filter(t => t.x >= cb.x && t.x < (cb.x + cb.w - 1) && t.y >= y0 && t.y <= y1)
+              .sort((a, b) => (Math.abs(a.y - b.y) > 4 ? a.y - b.y : a.x - b.x))
               .map(h => h.str).join(" ").trim();
           };
 
@@ -983,7 +1017,7 @@
 
   function renderVerifyTable() {
     const commonCols = `
-      <th>SN</th><th>Child ID / PEN ID</th><th>Name</th><th>Age</th><th>Gender</th>
+      <th class="sticky-col-1">SN</th><th class="sticky-col-2">Child ID / PEN ID</th><th class="sticky-col-3">Name</th><th>Age</th><th>Gender</th>
       <th>Mother's Name</th><th>Father's Name</th><th>Weight (kg)</th><th>Height (cm)</th>
     `;
     const modeCols = detectedIsAwc
@@ -1004,8 +1038,8 @@
         }
       });
 
-      const mkInput = (field, w = "85px") =>
-        `<td><input class="inp" style="min-width:${w};" data-idx="${idx}" data-field="${field}" value="${escHtml(r[field] || "")}"></td>`;
+      const mkInput = (field, w = "85px", extraCls = "") =>
+        `<td class="${extraCls}"><input class="inp" style="min-width:${w};" data-idx="${idx}" data-field="${field}" value="${escHtml(r[field] || "")}"></td>`;
 
       const mkSelect = (field, opts, w = "110px") => {
         const optsHtml = opts.map(o => `<option value="${escHtml(o)}" ${r[field] === o ? "selected" : ""}>${escHtml(o || "-- Select --")}</option>`).join("");
@@ -1018,7 +1052,7 @@
           mkSelect("visionLeft", VISION_OPTIONS, "76px") + mkSelect("visionRight", VISION_OPTIONS, "76px") + mkInput("hb", "52px");
 
       tr.innerHTML =
-        mkInput("sn", "42px") + mkInput("penId", "95px") + mkInput("name", "130px") +
+        mkInput("sn", "38px", "sticky-col-1") + mkInput("penId", "95px", "sticky-col-2") + mkInput("name", "126px", "sticky-col-3") +
         mkInput("age", "95px") + mkInput("gender", "65px") + mkInput("motherName", "110px") +
         mkInput("fatherName", "110px") + mkInput("weight", "60px") + mkInput("height", "60px") +
         modeCells +
@@ -1060,6 +1094,15 @@
       });
     });
   }
+
+  document.getElementById("btnScrollLeft").addEventListener("click", () => {
+    const box = document.getElementById("verifyTableBox");
+    if (box) box.scrollBy({ left: -360, behavior: "smooth" });
+  });
+  document.getElementById("btnScrollRight").addEventListener("click", () => {
+    const box = document.getElementById("verifyTableBox");
+    if (box) box.scrollBy({ left: 360, behavior: "smooth" });
+  });
 
   document.getElementById("btnMarkEmptyHealthy").addEventListener("click", () => {
     extractedRows.forEach(r => { if (!r.defect && !r.otherDefectName) r.defect = "Healthy"; });
