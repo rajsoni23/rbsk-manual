@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RBSK Screening Auto-Filler • Height, Weight, Vision & Hb</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="shared-nav.css">
     <!-- Local SheetJS and JSZip with CDN fallback for 100% offline & online support -->
     <script src="xlsx.full.min.js"></script>
     <script>
@@ -21,32 +22,25 @@
 </head>
 <body>
 
-<div class="container">
-    <!-- Top Navigation Bar -->
-    <nav class="top-nav-bar">
-        <div class="header-badge">
-            <span>🛡️</span> 100% Client-Side • Secure & Private • No Server Uploads
-        </div>
-        <div class="top-nav-links">
-            <a href="field-scan.html" class="top-nav-btn abha-btn" style="background: linear-gradient(135deg, #0284c7 0%, #0f766e 100%); border-color: #0ea5e9;" title="Scan Extension Printed PDF / Photos into Working Excel">
-                <span>📄</span> PDF / Photo Field Scanner ↗
-            </a>
-            <a href="scan.html" class="top-nav-btn abha-btn" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%); border-color: #14b8a6;" title="Smart A4 Print & Offline Handwriting Scanner">
-                <span>🖨️</span> A4 Print &amp; Scan (scan.html) ↗
-            </a>
-            <a href="formatabha.html" class="top-nav-btn abha-btn" title="School to ABHA Excel Converter & Editor">
-                <span>🆔</span> ABHA Formatter (formatabha.html) ↗
-            </a>
-            <a href="https://rbsk-manual.vercel.app/manual/index.html" class="top-nav-btn manual-btn" target="_blank" title="RBSK User Manual">
-                <span>📖</span> User Manual ↗
-            </a>
-        </div>
+<header class="rbsk-topbar">
+    <div class="rbsk-topbar-brand">
+        Shree RBSK Tools
+        <span>Screening Auto-Filler</span>
+    </div>
+    <nav class="rbsk-topbar-nav">
+        <a href="index.html" class="active">Auto-Filler</a>
+        <a href="field-scan.html">Field Sheet Scanner</a>
+        <a href="formatabha.html">ABHA Formatter</a>
+        <a href="merge.html">Data Merger</a>
+        <a href="https://rbsk-manual.vercel.app/manual/index.html" target="_blank" class="how-to-use">How to Use ↗</a>
     </nav>
+</header>
 
+<div class="container" style="margin-top: 14px;">
     <!-- Header -->
-    <header class="app-header">
-        <h1 class="header-title">RBSK Screening <span>Auto-Filler</span></h1>
-        <p class="header-subtitle">
+    <header class="rbsk-clean-head">
+        <h1>RBSK Screening Auto-Filler</h1>
+        <p>
             RBSK स्क्रीनिंग एक्सेल टेम्पलेट (.xlsx) को यहाँ अपलोड करें। यह पोर्टल एवं WHO ग्रोथ चार्ट के अनुसार 
             <strong>Height</strong>, <strong>Weight</strong>, <strong>Vision</strong>, <strong>Hb</strong> और <strong>Referred Facility</strong> को सीधे भर देगा।
         </p>

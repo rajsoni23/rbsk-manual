@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RBSK Student Data Comparison & Reconciliation Tool</title>
+    <link rel="stylesheet" href="shared-nav.css">
     <style>
         :root {
             --primary: #059669;
@@ -143,20 +144,26 @@
         @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     </style>
 </head>
-<body>
+<body style="padding: 0;">
 
-<div class="container">
-    <div class="header">
-        <h1>📊 RBSK Child Screening - Student Data Comparison & Reconciliation Tool</h1>
-        <p>Portal export template sheet aur Physical/AI register ko compare karein: anupasthit bacho (jo school chhod chuke ya next class merge ho gaye) ko remove karein, register ke real data ko match karein, aur register ke naye registration bacho ko auto-add karein.</p>
-        <div class="badge-bar">
-            <a href="scan.html" class="badge" style="text-decoration:none; color:#fff; font-weight:700; background:rgba(255,255,255,0.28);">🖨️ A4 Print &amp; Scan (scan.html) ↗</a>
-            <a href="index.html" class="badge" style="text-decoration:none; color:#fff; font-weight:700;">📊 Auto-Filler ↗</a>
-            <span class="badge">⚖️ Comparison & Reconciliation Engine</span>
-            <span class="badge">🗑️ Student Row Deletion Enabled</span>
-            <span class="badge">🔒 100% Client-Side Safe</span>
-            <span class="badge">🛡️ Portal Dropdowns & Formats Preserved</span>
-        </div>
+<header class="rbsk-topbar">
+    <div class="rbsk-topbar-brand">
+        Shree RBSK Tools
+        <span>Student Data Merger</span>
+    </div>
+    <nav class="rbsk-topbar-nav">
+        <a href="index.html">Auto-Filler</a>
+        <a href="field-scan.html">Field Sheet Scanner</a>
+        <a href="formatabha.html">ABHA Formatter</a>
+        <a href="merge.html" class="active">Data Merger</a>
+        <a href="https://rbsk-manual.vercel.app/manual/index.html" target="_blank" class="how-to-use">How to Use ↗</a>
+    </nav>
+</header>
+
+<div class="container" style="padding: 14px 16px 32px;">
+    <div class="rbsk-clean-head">
+        <h1>RBSK Student Data Comparison &amp; Reconciliation Tool</h1>
+        <p>Portal export template sheet aur Physical/AI register ko compare karein: absent students remove karein, real data match karein, aur naye students auto-add karein.</p>
     </div>
 
     <div id="alertBox" class="alert-box"></div>

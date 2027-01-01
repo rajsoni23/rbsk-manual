@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RBSK Field Sheet Scanner</title>
+  <link rel="stylesheet" href="shared-nav.css">
   <script src="xlsx.full.min.js"></script>
   <script>
     if (typeof XLSX === 'undefined') {
@@ -325,16 +326,17 @@
 </head>
 <body>
 
-<header class="topbar">
-  <div class="brand">
-    RBSK Field Sheet Scanner
-    <span>Print Sheet (PDF / Photos) to Excel</span>
+<header class="rbsk-topbar">
+  <div class="rbsk-topbar-brand">
+    Shree RBSK Tools
+    <span>Field Sheet Scanner</span>
   </div>
-  <nav class="nav">
+  <nav class="rbsk-topbar-nav">
     <a href="index.html">Auto-Filler</a>
-    <a href="scan.html">A4 Print &amp; Scan</a>
     <a href="field-scan.html" class="active">Field Sheet Scanner</a>
     <a href="formatabha.html">ABHA Formatter</a>
+    <a href="merge.html">Data Merger</a>
+    <a href="https://rbsk-manual.vercel.app/manual/index.html" target="_blank" class="how-to-use">How to Use ↗</a>
   </nav>
 </header>
 
